@@ -246,6 +246,11 @@ Stack up, all containers healthy:
 `COORDINATION.md` is the working agreement between the AI sessions used during the build and
 `REVIEW.md` is the review log of the third one.
 
+Exported AI conversation history is in [`ai-history/`](ai-history/), one unedited transcript per
+Claude Code session: [`01-primary-original.txt`](ai-history/01-primary-original.txt),
+[`02-supporting-original.txt`](ai-history/02-supporting-original.txt) and
+[`03-reviewer-original.txt`](ai-history/03-reviewer-original.txt).
+
 ## Submission checklist
 
 - [x] Source, Docker files, `.env.example`
