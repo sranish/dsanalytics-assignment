@@ -1,0 +1,115 @@
+name: datastride
+
+x-app-env: &app-env
+  MONGO_URL: mongodb://mongo:27017/?replicaSet=rs0
+  MONGO_DB: ${MONGO_DB:-scheduler}
+  LEASE_SECONDS: ${LEASE_SECONDS:-30}
+  HEARTBEAT_SECONDS: ${HEARTBEAT_SECONDS:-10}
+  BACKOFF_BASE_SECONDS: ${BACKOFF_BASE_SECONDS:-2}
+  BACKOFF_CAP_SECONDS: ${BACKOFF_CAP_SECONDS:-300}
+  IDLE_POLL_MIN_SECONDS: ${IDLE_POLL_MIN_SECONDS:-0.2}
+  IDLE_POLL_MAX_SECONDS: ${IDLE_POLL_MAX_SECONDS:-1.0}
+  SHUTDOWN_GRACE_SECONDS: ${SHUTDOWN_GRACE_SECONDS:-20}
+  MAINTENANCE_SECONDS: ${MAINTENANCE_SECONDS:-1}
+  SEED_TENANTS: ${SEED_TENANTS:-acme:demo-key-acme:1,globex:demo-key-globex:1,initech:demo-key-initech:3}
+
+x-app: &app
+  build: .
+  image: datastride-scheduler
+  environment: *app-env
+
+services:
+  mongo:
+    image: mongo:7
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all", "--wiredTigerCacheSizeGB", "0.25"]
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 1G
+    ulimits:
+      nofile:
+        soft: 64000
+        hard: 64000
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test:
+        - CMD
+        - mongosh
+        - --quiet
+        - --eval
+        - "try { rs.status() } catch (e) { rs.initiate({_id: 'rs0', members: [{_id: 0, host: 'mongo:27017'}]}) }; if (!db.hello().isWritablePrimary) { quit(1) }"
+      interval: 2s
+      timeout: 10s
+      retries: 30
+
+  seed:
+    <<: *app
+    command: ["python", "-m", "app.seed"]
+    restart: "no"
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 256M
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+  api:
+    <<: *app
+    ports:
+      - "8000:8000"
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 384M
+    depends_on:
+      mongo:
+        condition: service_healthy
+      seed:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=3)"
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  worker:
+    <<: *app
+    command: ["python", "-m", "app.worker"]
+    stop_grace_period: 45s
+    restart: unless-stopped
+    deploy:
+      replicas: ${WORKER_COUNT:-3}
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 256M
+    depends_on:
+      mongo:
+        condition: service_healthy
+      seed:
+        condition: service_completed_successfully
+
+  tests:
+    <<: *app
+    profiles: ["test"]
+    command: ["pytest"]
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 768M
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+volumes:
+  mongo-data:
