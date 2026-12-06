@@ -1,5 +1,5 @@
 import time
-from datetime import timedelta
+from datetime import datetime, timedelta, tzinfo
 
 import pytest
 
@@ -84,12 +84,23 @@ async def test_job_that_keeps_losing_its_lease_ends_dead_instead_of_looping(
     assert await claim_after_recovery(queue, "crasher") is None
 
 
+def skewed_datetime(seconds: int) -> type[datetime]:
+    class Skewed(datetime):
+        @classmethod
+        def now(cls, tz: tzinfo | None = None) -> "Skewed":
+            return cls.fromtimestamp(datetime.now(tz).timestamp() + seconds, tz)
+
+    return Skewed
+
+
 @pytest.mark.parametrize("skew_seconds", [-60, 60])
 async def test_worker_clock_60s_wrong_still_follows_database_lease_times(
     queue: JobQueue, db: Database, monkeypatch: pytest.MonkeyPatch, skew_seconds: int
 ) -> None:
-    real_time = time.time
+    real_time, real_time_ns = time.time, time.time_ns
     monkeypatch.setattr(time, "time", lambda: real_time() + skew_seconds)
+    monkeypatch.setattr(time, "time_ns", lambda: real_time_ns() + skew_seconds * 10**9)
+    monkeypatch.setattr("app.queue.datetime", skewed_datetime(skew_seconds))
     await add_job(db)
 
     first = await queue.claim("skewed")

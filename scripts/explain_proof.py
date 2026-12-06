@@ -24,6 +24,8 @@ from app.queue import CLAIM_SORT, EXPIRED_LEASE, ready_jobs
 TENANT_SHARE = {"acme": 0.6, "globex": 0.3, "initech": 0.1}
 BATCH = 10_000
 DELAYED_TENANT_JOBS = 5_000
+FUTURE_ONLY_JOBS = 20_000
+ACTIVE_LEASES = 5_000
 PARENTS = 200
 CHILDREN_PER_PARENT = 10
 
@@ -66,6 +68,27 @@ def delayed_top_priorities(now: datetime, rng: random.Random) -> Doc:
         "priority": priority,
         "run_at": available,
         "available_at": available,
+    }
+
+
+def pending_at(now: datetime, rng: random.Random, tenant: str, priority: int, ready: bool) -> Doc:
+    offset = timedelta(seconds=rng.uniform(60, 3_600))
+    available = now - offset if ready else now + offset
+    return {
+        **fake_job(now, rng),
+        "tenant_id": tenant,
+        "status": "pending",
+        "priority": priority,
+        "run_at": available,
+        "available_at": available,
+    }
+
+
+def active_lease(now: datetime, rng: random.Random) -> Doc:
+    return {
+        **fake_job(now, rng),
+        "status": "running",
+        "available_at": now + timedelta(seconds=rng.uniform(1, 30)),
     }
 
 
@@ -133,6 +156,20 @@ async def main(total: int) -> None:
         await db.jobs.insert_many(
             [delayed_top_priorities(now, rng) for _ in range(DELAYED_TENANT_JOBS)]
         )
+        await db.jobs.insert_many(
+            [
+                pending_at(now, rng, "allfuture", rng.randint(0, 9), ready=False)
+                for _ in range(FUTURE_ONLY_JOBS)
+            ]
+        )
+        await db.jobs.insert_many(
+            [
+                pending_at(now, rng, "lowready", rng.randint(1, 9), ready=False)
+                for _ in range(FUTURE_ONLY_JOBS)
+            ]
+            + [pending_at(now, rng, "lowready", 0, ready=True)]
+        )
+        await db.jobs.insert_many([active_lease(now, rng) for _ in range(ACTIVE_LEASES)])
         parents = [ObjectId() for _ in range(PARENTS)]
         await db.jobs.insert_many(
             [
@@ -156,6 +193,18 @@ async def main(total: int) -> None:
             "claim_without_hint": await explain(db, ready_jobs("acme", now), sort, None),
             "claim_top_priorities_all_delayed": await explain(
                 db, ready_jobs("delayed", now), sort, CLAIM_INDEX
+            ),
+            "claim_one_ready_job_behind_20000_delayed": await explain(
+                db, ready_jobs("lowready", now), sort, CLAIM_INDEX
+            ),
+            "claim_tenant_with_20000_pending_all_delayed": await explain(
+                db, ready_jobs("allfuture", now), sort, CLAIM_INDEX
+            ),
+            "claim_tenant_with_no_pending_jobs": await explain(
+                db, ready_jobs("nobody", now), sort, CLAIM_INDEX
+            ),
+            "contrast_same_claim_forced_onto_list_by_status": await explain(
+                db, ready_jobs("acme", now), sort, "list_by_status"
             ),
             "recover": await explain(db, EXPIRED_LEASE, None, RECOVER_INDEX),
             "blocked_children_of_one_parent": await explain_find(

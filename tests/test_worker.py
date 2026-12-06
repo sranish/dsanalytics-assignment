@@ -13,7 +13,9 @@ from app.queue import JobQueue
 from app.worker import Worker
 from tests.conftest import add_job, fast_settings, wait_for
 
-WALL_CLOCK = re.compile(r"datetime\.now|utcnow|time\.time\(|date\.today")
+WALL_CLOCK = re.compile(
+    r"datetime\.now|utcnow|\.today\(|time\.time\(|time_ns|localtime|gmtime|\bctime\("
+)
 
 
 async def run_one(queue: JobQueue, db: Database, **settings: Any) -> Doc:
