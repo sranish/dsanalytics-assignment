@@ -1,0 +1,19 @@
+# Failure and threat note
+
+Status words: **defended** (built and tested), **partly**, **not handled**.
+
+| Case | Status | How, or why not |
+|------|--------|-----------------|
+| Tenant floods the queue | partly | Stride scheduling keeps one tenant from taking all worker time (tested: a late tenant starts within 2 claims behind a 2,000-job backlog). No rate limit on job creation, so a tenant can still fill the disk. |
+| Huge payloads | partly | Payload over 64 KB of JSON, nested deeper than 32 levels, with a NUL in a key or an integer outside 64 bits is rejected with 422 (tested in `test_api_jobs.py`, `test_validation.py`). The request body is still parsed before it is measured; there is no size limit in front of the API. |
+| Reading, cancelling or replaying another tenant's job by guessing ids | defended | Every job, list, stats, DLQ, schedule, cancel and replay query includes `tenant_id`; another tenant's id returns the same 404 body as an unknown or malformed one, a cursor from one tenant shows nothing to another, and a job cannot depend on another tenant's job (tested in `test_api_jobs.py`, `test_api_read.py`, `test_cron.py`, `test_isolation.py`). Every tenant route in the OpenAPI schema rejects a missing or wrong key. |
+| Very large or deep workflow, hidden loop | partly | At most 500 jobs per workflow; loops, unknown keys and duplicate keys are rejected with 422 and nothing is created (tested). A failure cascade over a very large dependent subgraph is one transaction and could exceed the transaction time limit (not tested). Chains built from single jobs with `depends_on` have no length limit. |
+| Poison job that crashes or hangs every worker | defended | Every claim counts as an attempt, so a job that keeps killing workers ends `dead` (tested). A hanging handler is failed after `timeout_seconds` (tested). A result that cannot be stored or an unknown type fails the job instead of crashing the worker (tested). |
+| Client retries after a timeout | defended | `Idempotency-Key` with a unique index returns the same job: 20 concurrent posts create one job, over 20 rounds (tested). A repeated key with a different body returns the original job; the difference is not reported. |
+| Slow, frozen or disconnected worker that comes back | defended | Fencing token plus database-time lease check on every write (tested, including before recovery). |
+| Wrong clock on a worker | defended | Worker clocks are never read; tested at +60 s and -60 s. |
+| Wrong clock on the database machine | not handled | The database clock is the single time source. If it jumps, leases end early or late for everyone at once; no job is run by two workers because of it, since the same clock decides both sides. |
+| Stolen or leaked API key | not handled | Keys are stored as SHA-256 hashes, so a database leak does not reveal them (tested). There is no rotation, expiry or revocation endpoint; an operator would have to edit the tenant record. |
+| Cron expression that creates a huge number of jobs | partly | 5-field cron limits a schedule to one job per minute; missed ticks produce one catch-up job, not one per missed tick (tested). At most 100 schedules per tenant; the check is count-then-insert, so concurrent requests can exceed it slightly. No limit on the jobs those schedules create. A schedule whose stored template cannot create its job is switched off instead of blocking the schedules of other tenants (tested; this was review finding C1). Only a lost connection or a transient database error leaves a schedule on, to be retried on the next pass. |
+| Handler runs twice | by design | Delivery is at-least-once; only one run can save a result. Handlers must be idempotent. |
+| MongoDB has no authentication in Compose | not handled | The port is not published to the host; a production deployment needs credentials from a secret store. |
