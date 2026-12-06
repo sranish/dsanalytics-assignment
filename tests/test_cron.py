@@ -9,7 +9,9 @@ from typing import Any
 import httpx
 import pytest
 from bson import ObjectId
+from pymongo.errors import AutoReconnect, WriteError
 
+from app import schedules
 from app.config import Settings
 from app.db import Database, Doc, ensure_indexes
 from app.models import JobCreate
@@ -410,4 +412,48 @@ async def test_schedule_that_cannot_create_its_job_never_blocks_other_tenants_sc
     assert (await stored(db, healthy))["enabled"] is True
     assert await due_schedule(db) is None
     assert await run_due_schedules(db) == 0
+
+
+async def test_permanent_database_rejection_of_one_tick_switches_only_that_schedule_off(
+    db: Database, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await upsert_tenant(db, "globex", "key-globex", 1)
+    rejected = await add_schedule(db, "acme")
+    healthy = await add_schedule(db, "globex")
+    await make_due(db, rejected, minutes_ago=10)
+    await make_due(db, healthy, minutes_ago=5)
+    real_create_job = schedules.create_job
+
+    async def server_rejects_acme(database: Database, tenant_id: str, *args: Any) -> Any:
+        if tenant_id == "acme":
+            raise WriteError("document is invalid for storage", code=2)
+        return await real_create_job(database, tenant_id, *args)
+
+    monkeypatch.setattr(schedules, "create_job", server_rejects_acme)
+
+    assert await run_due_schedules(db) == 1
+
+    assert (await stored(db, rejected))["enabled"] is False
+    assert await db.jobs.count_documents({"tenant_id": "globex"}) == 1
+    assert await due_schedule(db) is None
+
+
+async def test_lost_database_connection_leaves_the_schedule_on_and_due_for_the_next_pass(
+    db: Database, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    schedule = await add_schedule(db)
+    tick = await make_due(db, schedule)
+
+    async def connection_lost(*args: Any) -> Any:
+        raise AutoReconnect("connection reset")
+
+    monkeypatch.setattr(schedules, "create_job", connection_lost)
+
+    with pytest.raises(AutoReconnect):
+        await run_due_schedules(db)
+
+    monkeypatch.undo()
+    assert (await stored(db, schedule))["enabled"] is True
+    assert (await stored(db, schedule))["next_run_at"] == tick
+    assert await run_due_schedules(db) == 1
 

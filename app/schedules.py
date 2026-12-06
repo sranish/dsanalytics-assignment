@@ -5,7 +5,7 @@ from bson import ObjectId
 from bson.errors import InvalidId
 from croniter import croniter
 from pymongo import ASCENDING, ReturnDocument
-from pymongo.errors import PyMongoError
+from pymongo.errors import ConnectionFailure, PyMongoError
 
 from app.db import Database, Doc
 from app.jobs import create_job
@@ -19,6 +19,7 @@ CRON_FIELDS = 5
 MAX_SCHEDULES_PER_TENANT = 100
 MAX_SCHEDULES_PER_RUN = 100
 KEY_PREFIX = "cron:"
+TRANSIENT_LABELS = ("TransientTransactionError", "RetryableWriteError")
 
 
 class ScheduleLimitReached(Exception):
@@ -151,6 +152,14 @@ async def advance(db: Database, schedule: Doc) -> bool:
     return outcome.modified_count == 1
 
 
+def is_transient(exc: Exception) -> bool:
+    if isinstance(exc, ConnectionFailure):
+        return True
+    return isinstance(exc, PyMongoError) and any(
+        exc.has_error_label(label) for label in TRANSIENT_LABELS
+    )
+
+
 async def run_due_schedules(db: Database) -> int:
     created = 0
     for _ in range(MAX_SCHEDULES_PER_RUN):
@@ -160,9 +169,9 @@ async def run_due_schedules(db: Database) -> int:
         try:
             if await create_tick_job(db, schedule):
                 created += 1
-        except PyMongoError:
-            raise
-        except Exception:
+        except Exception as exc:
+            if is_transient(exc):
+                raise
             log.exception("schedule %s cannot create its job, disabling it", schedule["_id"])
             await switch_off(db, schedule)
             continue
