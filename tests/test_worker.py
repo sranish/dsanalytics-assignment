@@ -11,7 +11,7 @@ from app import handlers
 from app.db import Database, Doc
 from app.queue import JobQueue
 from app.worker import Worker
-from tests.conftest import add_job, fast_settings
+from tests.conftest import add_job, fast_settings, wait_for
 
 WALL_CLOCK = re.compile(r"datetime\.now|utcnow|time\.time\(|date\.today")
 
@@ -122,3 +122,28 @@ async def test_worker_loses_lease_mid_job_and_discards_its_result(
     stored = await db.jobs.find_one({"_id": job["_id"]})
     assert stored is not None
     assert stored["status"] == "running" and stored["result"] is None
+
+
+async def test_failing_cron_does_not_stop_background_lease_recovery(
+    queue: JobQueue, db: Database, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def broken_cron(_: Database) -> int:
+        raise RuntimeError("bad schedule")
+
+    monkeypatch.setattr("app.worker.run_due_schedules", broken_cron)
+    await add_job(db)
+    abandoned = await queue.claim("crashed")
+    assert abandoned is not None
+    worker = Worker(queue, fast_settings(worker_id="w", maintenance_seconds=0.05))
+    maintenance = asyncio.create_task(worker._maintain())
+
+    async def recovered() -> bool:
+        job = await db.jobs.find_one({"_id": abandoned["_id"]})
+        assert job is not None
+        return bool(job["status"] == "pending" and job["errors"])
+
+    try:
+        await wait_for(recovered)
+    finally:
+        worker.stop()
+        await maintenance

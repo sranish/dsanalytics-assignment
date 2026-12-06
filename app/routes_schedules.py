@@ -33,9 +33,11 @@ class ScheduleCreate(BaseModel):
         return " ".join(value.split())
 
     @model_validator(mode="after")
-    def template_has_no_fixed_time(self) -> Self:
+    def template_is_repeatable(self) -> Self:
         if self.job.run_at is not None:
             raise ValueError("a schedule's job template cannot set run_at; use delay_seconds")
+        if self.job.depends_on:
+            raise ValueError("a schedule's job template cannot set depends_on")
         return self
 
 

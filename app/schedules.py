@@ -4,8 +4,8 @@ from datetime import UTC, datetime
 from bson import ObjectId
 from bson.errors import InvalidId
 from croniter import croniter
-from pydantic import ValidationError
 from pymongo import ASCENDING, ReturnDocument
+from pymongo.errors import PyMongoError
 
 from app.db import Database, Doc
 from app.jobs import create_job
@@ -127,13 +127,16 @@ async def due_schedule(db: Database) -> Doc | None:
 
 
 async def create_tick_job(db: Database, schedule: Doc) -> bool:
-    try:
-        template = JobCreate(**schedule["job"])
-    except ValidationError as exc:
-        log.error("schedule %s has an invalid job template, tick skipped: %s", schedule["_id"], exc)
-        return False
+    template = JobCreate(**schedule["job"])
     _, created = await create_job(db, schedule["tenant_id"], template, tick_key(schedule))
     return created
+
+
+async def switch_off(db: Database, schedule: Doc) -> None:
+    await db.schedules.update_one(
+        {"_id": schedule["_id"], "next_run_at": schedule["next_run_at"]},
+        {"$set": {"enabled": False}},
+    )
 
 
 async def advance(db: Database, schedule: Doc) -> bool:
@@ -142,7 +145,7 @@ async def advance(db: Database, schedule: Doc) -> bool:
         following = next_tick(schedule["cron"], schedule["now"])
     except (ValueError, KeyError) as exc:
         log.error("schedule %s cannot be advanced, disabling it: %s", schedule["_id"], exc)
-        await db.schedules.update_one(unchanged, {"$set": {"enabled": False}})
+        await switch_off(db, schedule)
         return False
     outcome = await db.schedules.update_one(unchanged, {"$set": {"next_run_at": following}})
     return outcome.modified_count == 1
@@ -154,7 +157,14 @@ async def run_due_schedules(db: Database) -> int:
         schedule = await due_schedule(db)
         if schedule is None:
             break
-        if await create_tick_job(db, schedule):
-            created += 1
+        try:
+            if await create_tick_job(db, schedule):
+                created += 1
+        except PyMongoError:
+            raise
+        except Exception:
+            log.exception("schedule %s cannot create its job, disabling it", schedule["_id"])
+            await switch_off(db, schedule)
+            continue
         await advance(db, schedule)
     return created

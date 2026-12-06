@@ -56,11 +56,14 @@ class Worker:
 
     async def _maintain(self) -> None:
         while not self._stop.is_set():
-            try:
-                await run_due_schedules(self.queue.db)
-                await self.queue.recover_expired()
-            except Exception as exc:
-                log.warning("maintenance failed: %r", exc)
+            for name, task in (
+                ("cron", lambda: run_due_schedules(self.queue.db)),
+                ("lease recovery", self.queue.recover_expired),
+            ):
+                try:
+                    await task()
+                except Exception as exc:
+                    log.warning("%s failed: %r", name, exc)
             await self._pause(
                 self.settings.maintenance_seconds * 0.5, self.settings.maintenance_seconds
             )
@@ -84,6 +87,8 @@ class Worker:
                 await self._save_outcome(task, job)
         except LeaseLost:
             log.warning("job %s lease lost token=%s, result discarded", job_id, token)
+            with contextlib.suppress(LeaseLost, PyMongoError):
+                await self.queue.finish_cancel(job_id, token)
         except PyMongoError as exc:
             log.warning("job %s outcome not saved, lease will expire: %s", job_id, exc)
         except Exception as exc:

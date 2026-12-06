@@ -247,6 +247,7 @@ async def test_post_schedule_returns_the_next_tick_in_the_future_on_a_minute_bou
         {"cron": EVERY_MINUTE, "job": {"type": "no-such-type"}},
         {"cron": EVERY_MINUTE, "job": {"type": "echo", "priority": 10}},
         {"cron": EVERY_MINUTE, "job": {"type": "echo", "run_at": "2030-01-01T00:00:00Z"}},
+        {"cron": EVERY_MINUTE, "job": {"type": "echo", "depends_on": [str(ObjectId())]}},
         {"cron": EVERY_MINUTE},
         {"job": TEMPLATE},
     ],
@@ -260,6 +261,7 @@ async def test_post_schedule_returns_the_next_tick_in_the_future_on_a_minute_bou
         "unknown-job-type",
         "priority-10",
         "template-run-at",
+        "template-depends-on",
         "missing-job",
         "missing-cron",
     ],
@@ -359,7 +361,7 @@ async def test_three_worker_processes_run_each_due_tick_as_exactly_one_job(
     assert all(process.poll() is None for process in workers)
 
 
-async def test_schedule_whose_job_type_was_retired_still_lists_and_skips_its_ticks(
+async def test_schedule_whose_job_type_was_retired_still_lists_and_is_switched_off(
     api: httpx.AsyncClient, db: Database
 ) -> None:
     created = await api.post("/schedules", json={"cron": YEARLY, "job": TEMPLATE}, headers=ACME)
@@ -372,7 +374,8 @@ async def test_schedule_whose_job_type_was_retired_still_lists_and_skips_its_tic
     listed = await api.get("/schedules", headers=ACME)
     assert listed.status_code == 200
     assert listed.json()["items"][0]["job"]["type"] == "retired-handler"
-    assert (await stored(db, schedule))["next_run_at"] > await db_now(db)
+    assert listed.json()["items"][0]["enabled"] is False
+    assert await due_schedule(db) is None
     assert await db.jobs.count_documents({}) == 0
 
 
@@ -383,4 +386,28 @@ async def test_startup_index_setup_creates_the_schedule_indexes(db: Database) ->
 
     assert indexes[DUE_INDEX]["key"] == [("enabled", 1), ("next_run_at", 1)]
     assert indexes[TENANT_INDEX]["key"] == [("tenant_id", 1), ("_id", 1)]
+
+
+async def test_schedule_that_cannot_create_its_job_never_blocks_other_tenants_schedules(
+    db: Database,
+) -> None:
+    await upsert_tenant(db, "globex", "key-globex", 1)
+    broken = await add_schedule(db, "acme")
+    healthy = await add_schedule(db, "globex")
+    await db.schedules.update_one(
+        {"_id": broken["_id"]}, {"$set": {"job.depends_on": [str(ObjectId())]}}
+    )
+    await make_due(db, broken, minutes_ago=10)
+    healthy_tick = await make_due(db, healthy, minutes_ago=5)
+
+    assert await run_due_schedules(db) == 1
+
+    jobs = await db.jobs.find().to_list()
+    assert [(job["tenant_id"], job["idempotency_key"]) for job in jobs] == [
+        ("globex", f"cron:{healthy['_id']}:{healthy_tick.isoformat()}")
+    ]
+    assert (await stored(db, broken))["enabled"] is False
+    assert (await stored(db, healthy))["enabled"] is True
+    assert await due_schedule(db) is None
+    assert await run_due_schedules(db) == 0
 

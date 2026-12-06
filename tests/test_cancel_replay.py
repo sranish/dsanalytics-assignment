@@ -152,3 +152,18 @@ async def test_20_concurrent_replays_put_the_job_back_exactly_once(
     assert (await stored(db, created["_id"]))["replays"] == 1
     assert await queue.claim("w") is not None
     assert await queue.claim("w") is None
+
+
+async def test_cancel_arriving_just_before_the_handler_finishes_ends_canceled_at_once(
+    api: httpx.AsyncClient, queue: JobQueue, db: Database
+) -> None:
+    await add_job(db, payload={"n": 1})
+    job = await queue.claim("w")
+    assert job is not None
+    await api.post(f"/jobs/{job['_id']}/cancel", headers=ACME)
+
+    await Worker(queue, fast_settings(worker_id="w"))._execute(job)
+
+    final = await stored(db, job["_id"])
+    assert final["status"] == "canceled" and final["result"] is None
+    assert final["errors"] == []
