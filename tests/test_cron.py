@@ -457,3 +457,153 @@ async def test_lost_database_connection_leaves_the_schedule_on_and_due_for_the_n
     assert (await stored(db, schedule))["next_run_at"] == tick
     assert await run_due_schedules(db) == 1
 
+
+
+CRASHING_SCHEDULER = """
+import asyncio, os
+from app import schedules
+from app.config import Settings
+from app.db import connect
+
+async def die(*args, **kwargs):
+    os._exit(9)
+
+async def main():
+    settings = Settings()
+    if os.environ["CRASH_AT"] == "before_insert":
+        schedules.create_job = die
+    else:
+        schedules.advance = die
+    client = connect(settings)
+    await schedules.run_due_schedules(client[settings.mongo_db])
+
+asyncio.run(main())
+"""
+
+
+def run_crashing_scheduler(db: Database, crash_at: str) -> int:
+    env = {
+        **os.environ,
+        "MONGO_URL": Settings().mongo_url,
+        "MONGO_DB": db.name,
+        "CRASH_AT": crash_at,
+    }
+    process = subprocess.run([sys.executable, "-c", CRASHING_SCHEDULER], env=env, timeout=60)
+    return process.returncode
+
+
+@pytest.mark.parametrize("crash_at", ["before_insert", "after_insert"])
+async def test_scheduler_process_killed_mid_tick_leaves_exactly_one_job_after_any_retry(
+    db: Database, crash_at: str
+) -> None:
+    schedule = await add_schedule(db)
+    tick = await make_due(db, schedule)
+
+    assert run_crashing_scheduler(db, crash_at) == 9
+
+    expected_after_crash = 1 if crash_at == "after_insert" else 0
+    assert await db.jobs.count_documents({}) == expected_after_crash
+    assert (await stored(db, schedule))["next_run_at"] == tick
+    assert (await stored(db, schedule))["enabled"] is True
+
+    assert await run_due_schedules(db) == 1 - expected_after_crash
+    assert await run_due_schedules(db) == 0
+    jobs = await db.jobs.find().to_list()
+    key = f"cron:{schedule['_id']}:{tick.isoformat()}"
+    assert [job["idempotency_key"] for job in jobs] == [key]
+    assert (await stored(db, schedule))["next_run_at"] > await db_now(db)
+
+
+async def test_scheduler_that_wakes_after_two_later_ticks_ran_changes_nothing(
+    db: Database,
+) -> None:
+    schedule = await add_schedule(db)
+    first_tick = await make_due(db, schedule, minutes_ago=2)
+    frozen = await due_schedule(db)
+    assert frozen is not None and frozen["next_run_at"] == first_tick
+
+    assert await run_due_schedules(db) == 1
+    await set_tick(db, schedule, first_tick + timedelta(minutes=1))
+    assert await run_due_schedules(db) == 1
+    moved_to = (await stored(db, schedule))["next_run_at"]
+
+    assert await create_tick_job(db, frozen) is False
+    assert await advance(db, frozen) is False
+
+    assert await db.jobs.count_documents({}) == 2
+    assert (await stored(db, schedule))["next_run_at"] == moved_to
+
+
+async def test_tick_job_canceled_before_the_retry_is_not_created_again(
+    api: httpx.AsyncClient, db: Database
+) -> None:
+    schedule = await add_schedule(db)
+    await make_due(db, schedule)
+    crashed = await due_schedule(db)
+    assert crashed is not None
+    assert await create_tick_job(db, crashed) is True
+    job = await db.jobs.find_one({})
+    assert job is not None
+    canceled = await api.post(f"/jobs/{job['_id']}/cancel", headers=ACME)
+    assert canceled.status_code == 200
+
+    assert await run_due_schedules(db) == 0
+
+    assert await db.jobs.count_documents({}) == 1
+    stored_job = await db.jobs.find_one({})
+    assert stored_job is not None and stored_job["status"] == "canceled"
+    assert await due_schedule(db) is None
+
+
+async def outage_then_one_pass(
+    db: Database, monkeypatch: pytest.MonkeyPatch, stall: timedelta
+) -> tuple[int, list[str], datetime]:
+    schedule = await add_schedule(db, cron=EVERY_MINUTE)
+    await make_due(db, schedule, minutes_ago=70)
+    real_due_schedule = schedules.due_schedule
+    reads: list[Doc] = []
+
+    async def read_then_stall(database: Database) -> Doc | None:
+        found = await real_due_schedule(database)
+        if found is not None and not reads:
+            found["now"] -= stall
+            reads.append(found)
+        return found
+
+    monkeypatch.setattr(schedules, "due_schedule", read_then_stall)
+    created = await run_due_schedules(db)
+    keys = [job["idempotency_key"] async for job in db.jobs.find()]
+    return created, keys, (await stored(db, schedule))["next_run_at"]
+
+
+@pytest.mark.parametrize("stall_minutes", [0, 10], ids=["no-stall", "stalled-10-minutes"])
+async def test_outage_gives_one_catch_up_job_even_when_the_worker_stalls_mid_tick(
+    db: Database, monkeypatch: pytest.MonkeyPatch, stall_minutes: int
+) -> None:
+    created, keys, next_run_at = await outage_then_one_pass(
+        db, monkeypatch, timedelta(minutes=stall_minutes)
+    )
+
+    assert created == 1, keys
+    assert next_run_at > await db_now(db)
+
+
+async def test_stale_scheduler_never_skips_a_due_tick_that_no_worker_has_run_yet(
+    db: Database,
+) -> None:
+    schedule = await add_schedule(db)
+    first_tick = await make_due(db, schedule, minutes_ago=2)
+    frozen = await due_schedule(db)
+    assert frozen is not None
+    assert await run_due_schedules(db) == 1
+    second_tick = first_tick + timedelta(minutes=1)
+    await set_tick(db, schedule, second_tick)
+
+    assert await create_tick_job(db, frozen) is False
+    assert await advance(db, frozen) is False
+
+    assert (await stored(db, schedule))["next_run_at"] == second_tick
+    assert await run_due_schedules(db) == 1
+    keys = {job["idempotency_key"] async for job in db.jobs.find()}
+    expected = {f"cron:{schedule['_id']}:{tick.isoformat()}" for tick in (first_tick, second_tick)}
+    assert keys == expected

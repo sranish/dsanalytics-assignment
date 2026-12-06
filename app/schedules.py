@@ -142,8 +142,9 @@ async def switch_off(db: Database, schedule: Doc) -> None:
 
 async def advance(db: Database, schedule: Doc) -> bool:
     unchanged = {"_id": schedule["_id"], "next_run_at": schedule["next_run_at"]}
+    now = await database_now(db)
     try:
-        following = next_tick(schedule["cron"], schedule["now"])
+        following = next_tick(schedule["cron"], now)
     except (ValueError, KeyError) as exc:
         log.error("schedule %s cannot be advanced, disabling it: %s", schedule["_id"], exc)
         await switch_off(db, schedule)
