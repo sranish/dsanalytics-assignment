@@ -36,7 +36,7 @@ docker compose run --rm --build tests
 ```
 
 Real MongoDB from Compose, one throwaway database per test, no mocks. The last full run, from a
-clean clone of commit `b1a34e7`, was `319 passed in 132.46s`.
+clean clone of commit `ad21fb1`, was `524 passed in 277.48s` (17 test files, nothing skipped).
 `make test` does the same behind a lock so two runs never overlap; `make test T=tests/test_leases.py`
 runs one file.
 

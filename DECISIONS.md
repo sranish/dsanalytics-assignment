@@ -180,20 +180,26 @@ was not done, the row says so.
 
 ## Verification from a clean checkout
 
-Done once, on commit `b1a34e7`, from a fresh `git clone` of the private remote into an empty
-directory with no `.env`, under a separate Compose project name so it shared nothing with the
-working copy:
+Done twice, each time from a fresh `git clone` of the remote into an empty directory with no
+`.env`, under a separate Compose project name so it shared nothing with the working copy.
 
-- `docker compose up --build -d --wait`: MongoDB healthy, seed exited 0, API healthy, three
-  workers running as the non-root `scheduler` user.
-- Seed log shows the three tenants; running the seed again leaves 3 tenants; all three keys are
-  stored as 64-character hashes with no plaintext field.
-- A job created with a README demo key reached `succeeded` with attempts 1.
-- `docker compose run --rm tests`: `319 passed in 132.46s`, nothing skipped, with the three
-  workers still running afterwards.
+| | First run | Final run |
+|---|-----------|-----------|
+| Commit | `b1a34e7` | `ad21fb1` |
+| `docker compose up --build -d --wait` | MongoDB healthy, seed exited 0, API healthy, 3 workers | same |
+| Seed | 3 tenants; second run leaves 3; keys stored as 64-character hashes | 3 tenants |
+| Runs as | non-root `scheduler` | non-root `scheduler` |
+| Job created with a README demo key | `succeeded`, attempts 1 | `succeeded`, attempts 1 |
+| `docker compose run --rm tests` | `319 passed in 132.46s` | `524 passed in 277.48s` |
+| Workers after the suite | 3 running | 3 running |
 
-Not covered by that run: the documented `docker kill` command (exercised separately by
-`scripts/demo.py` on the working copy), and a machine with no cached base images.
+The final run covers every test file in the repository (17). Its first build attempt failed on
+a DNS timeout reaching the image registry and succeeded on retry; nothing in the repository
+changed between the two attempts.
+
+Not covered by these runs: the documented `docker kill` command (exercised by
+`scripts/demo.py` on the working copy; screenshots in `docs/demo/`), and a machine with no
+cached base images.
 
 ## Mutation check of the fairness tests
 
