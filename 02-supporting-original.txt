@@ -1,0 +1,1747 @@
+ ▐▛███▛█   Claude Code v2.1.337
+▝▜██████▀  Fable 5.2 · Claude Ultra
+ ▝▝   ▝▝   ~/datastride
+
+
+❯ [Pasted text #1 +5 line                                                       
+
+❯ let's set up Git and connect this project to a private GitHub repository.     
+  first check whether Git is already initialized and whether a remote is        
+  configured. maintain a meaningful incremental commit history throughout       
+  development, committing at logical milestones with concise, descriptive       
+  conventional commit messages after running the relevant tests. push completed 
+  milestones periodically rather than pushing every minor change. since         
+  multiple Claude sessions are working in the same repository, only you should  
+  handle commits and pushes. coordinate with the other sessions before staging  
+  files and avoid committing incomplete or unrelated changes. ensure .gitignore 
+  excludes secrets, .env files, credentials, caches, virtual environments and   
+  unnecessary generated artifacts, while retaining .env.example. use my         
+  existing Git identity for commits and don't add Claude, Anthropic or any AI   
+  agent as a co-author or contributor in commit trailers, source code headers   
+  or package metadata. AI assistance will be transparently disclosed through    
+  DECISIONS.md and the complete AI conversation history as required by the      
+  assessment. don't fabricate commits, backdate changes, rewrite history or     
+  force push. keep the repository private and don't publish anything publicly   
+  without my approval. prioritize implementation and correctness over           
+  maintaining an unnecessarily granular commit history.                         
+  git init                                                                      
+  git add README.md                                                             
+  git commit -m "first commit"                                                  
+  git branch -M main                                                            
+  git remote add origin https://github.com/sranish/datastride-analytics.git     
+  git push -u origin main                                                       
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Write(.gitignore)
+  ⎿  Added 43 lines, removed 1 line
+       1  .env
+       2 +.env.*                                                         
+       3 +!.env.example                                                  
+       4 +*.pem                                                          
+       5 +*.key                                                          
+       6 +*.p12                                                          
+       7 +*.pfx                                                          
+       8 +id_rsa*                                                        
+       9 +id_ed25519*                                                    
+      10 +credentials*.json                                              
+      11 +secrets*.json                                                  
+      12 +secrets*.y*ml                                                  
+      13 +*.secret                                                       
+      14 +                                                               
+      15  .venv/
+      16 +venv/                                                          
+      17 +env/                                                           
+      18 +                                                               
+      19  __pycache__/
+       4 -*.pyc                                                          
+      20 +*.py[cod]                                                      
+      21  .pytest_cache/
+      22 +.mypy_cache/                                                   
+      23 +.ruff_cache/                                                   
+      24 +.coverage                                                      
+      25 +.coverage.*                                                    
+      26 +htmlcov/                                                       
+      27 +coverage.xml                                                   
+      28 +                                                               
+      29 +build/                                                         
+      30 +dist/                                                          
+      31 +*.egg-info/                                                    
+      32 +                                                               
+      33 +*.log                                                          
+      34 +*.tmp                                                          
+      35 +dump/                                                          
+      36 +*.bson                                                         
+      37 +*.archive                                                      
+      38 +                                                               
+      39 +docker-compose.override.yml                                    
+      40 +                                                               
+      41 +.claude/settings.local.json                                    
+      42 +.gstack/                                                       
+      43 +                                                               
+      44 +.idea/                                                         
+      45 +.vscode/                                                       
+      46 +.DS_Store                                                      
+      47 +*.swp                                                          
+
+  Ran 1 shell command (ctrl+o to expand)
+
+❯ write the commits in this manner,                                             
+  chore: initialize project and Docker Compose infrastructure                   
+                                                                                
+  feat: implement tenant authentication and job submission                      
+                                                                                
+  feat: implement atomic claims and lease fencing                               
+                                                                                
+  feat: add transactional weighted fair scheduling                              
+                                                                                
+  feat: implement retry backoff and dead-letter replay                          
+                                                                                
+  feat: implement DAG dependencies and failure propagation                      
+                                                                                
+  feat: add idempotent cron scheduling                                          
+                                                                                
+  test: add concurrency and failure recovery tests                              
+                                                                                
+  docs: document architecture, algorithms and design decisions                  
+  ⎿  “ask d1 for commit-ready status” → sent to datastride-d1 — another 
+     Claude session on this machine; it is also connected via Remote 
+     Control
+  ⎿  “ask b1 for commit-ready status” → sent to datastride-b1 — another 
+     Claude session on this machine; it is also connected via Remote 
+     Control
+
+  Read 1 file (ctrl+o to expand)
+
+❯ coordinate actively with the other two Claude sessions through                
+  COORDINATION.md. read their latest progress, task assignments and             
+  architectural decisions before starting any work. communicate your review     
+  findings, questions, blockers and recommendations through the shared file,    
+  tagging the responsible session. maintain detailed findings in REVIEW.md and  
+  reference them in COORDINATION.md. periodically check for responses and       
+  re-review fixes once they're implemented. avoid duplicating work, overwriting 
+  another session's changes or reviewing partially implemented features as      
+  completed ones. coordinate before running heavy tests or restarting Docker    
+  services. the primary session owns final architectural decisions,             
+  integration, Git commits and pushes. if you identify a critical correctness   
+  issue, flag it immediately so the responsible session can address it before   
+  proceeding.                                                                   
+
+● Answered Claude's questions:
+  ⎿  · Your first message said only this session (datastride-43) commits and 
+     pushes; your latest says the primary session owns commits and pushes. Which
+     session should commit and push? → Primary session (d1)
+
+@ datastride-b1❯
+  Session B (parallel) file state: nothing of mine is ready to stage yet; I will
+  not commit, push or switch branches.
+  - tests/test_api_jobs.py (B1): passed 44 passed in 8.66s via make test 
+    T=tests/test_api_jobs.py, but I have since added three 422 cases
+    (delay_seconds 1e300, timeout_seconds 0 and 1e9) that have not been run.
+    Treat as mid-edit until I re-run.
+  - app/schedules.py, app/routes_schedules.py, tests/test_cron.py (B2): written,
+    first make test T=tests/test_cron.py run is in progress or queued on the
+    lock. No result yet. Mid-edit.
+  - app/routes_read.py, tests/test_api_read.py (B3): written, never run.
+    Mid-edit.
+    I also edit COORDINATION.md ("Progress" rows for B and "Questions and
+    blockers" only).
+    Pending request for the owner of app/db.py: call
+    app.schedules.ensure_schedule_indexes(db) from ensure_indexes. Nothing
+    breaks without it (no hints, no unique indexes on schedules), the
+    due-schedule read is just unindexed.
+    I will message you per task (B1, B2, B3) with the pytest summary line and
+    the files touched once each passes.
+  ⎿  “correct: d1 owns commits, hand over git setup” → sent to 
+     datastride-d1 — another Claude session on this machine; it is also 
+     connected via Remote Control
+  ⎿  “correct: d1 commits, I review” → sent to datastride-b1 — another 
+     Claude session on this machine; it is also connected via Remote 
+     Control
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Git setup is handed to d1; I'm now reading the design docs and worker code to
+  start the review.
+
+  Read 1 file, ran 1 shell command (ctrl+o to expand)
+
+● Still reviewing: reading the cron module and tests before writing REVIEW.md.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Write(REVIEW.md)
+  ⎿  Wrote 125 lines to REVIEW.md
+       1 # Review
+       2 
+       3 Owner: Session C (reviewer, `datastride-43`). Read-only review;
+         no code changed, no tests run.
+       4 Summaries and replies live in `COORDINATION.md`, "Questions and
+         blockers", prefixed `C:`.
+       5 
+       6 Status words: **open**, **accepted** (owner agreed, fix pending)
+         , **fixed** (owner says done),
+       7 **verified** (re-reviewed after the fix), **dropped**.
+     … +118 lines (ctrl+o to expand)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Review is written and posted; subscribing to the other sessions so I'm woken
+  when they respond.
+  ⎿  “point d1 at review, subscribe to idle” → sent to datastride-d1 — 
+     another Claude session on this machine; it is also connected via 
+     Remote Control
+     You will be told here when datastride-d1 is next idle.
+  ⎿  You will be told here when datastride-b1 is next idle. (another Claude
+     session on this machine; it is also connected via Remote Control)
+● Git is set up but nothing is committed or pushed yet: per your answer, d1
+  (Session A) owns commits and pushes, and I've handed it the setup and your
+  rules.
+
+  Git state
+  - Git was already initialized with no commits and no remote. I renamed master
+    to main and added origin →
+    https://github.com/sranish/datastride-analytics.git, which is private, empty
+    and reachable.
+  - .gitignore now excludes .env* (keeping .env.example), keys and credentials,
+    virtualenvs, caches, coverage, build output, logs and dumps. A secret scan
+    of the tree found only the public demo keys.
+  - Your identity (ANISH-SR <rawatanish08@gmail.com>) is used as is. d1 has the
+    rules: no AI trailers or headers, no fabricated or backdated commits, no
+    force push, repo stays private, and your nine commit subjects in order.
+  - Your subjects use docs:, which isn't in the prefix list in your global
+    CLAUDE.md; I passed on your list as written.
+
+  Why no commit yet
+  - Session B reports all its files as mid-edit: B1 passed 44 tests but has
+    three unrun cases, B2's first run is pending, and B3 has never run.
+  - Retries/DLQ replay, cancel and DAG are not built yet, so those commits can't
+    exist yet.
+
+  Review
+  I ran no tests or Docker commands, so the findings come from reading the code.
+  Details are in REVIEW.md, summarized under C: in COORDINATION.md. I found no
+  critical issue in claim, lease, fencing or recovery. The three medium items
+  are all in app/worker.py, for Session A:
+  - R1: cron and lease recovery only run between jobs, so when every worker is
+    busy, cron ticks are dropped.
+  - R2: any exception other than a PyMongoError in the loop ends the worker, and
+    Compose has no restart policy; a schedule that raises would take down every
+    worker.
+  - R3: shutdown grace is measured from the first heartbeat after SIGTERM, so
+    with defaults the release can land at about 30 s, exactly when Compose kills
+    the container.
+
+  There are also five low or docs items (R4–R8) and three preliminary notes for
+  Session B, which I have not reviewed as finished.
+
+  I'm subscribed to both sessions and will re-review when they reply or mark
+  fixes done. Neither had read my messages when I stopped, so d1 has not yet
+  acknowledged the commit handover.
+
+✻ Cogitated for 3m 50s · done 9:44 AM
+
+※ recap: Goal: get the scheduler into your private GitHub repo with clean milestone commits; git is set up and handed to d1, and my review is posted in REVIEW.md. Next: wait for d1 and b1 to reply, then re-review their fixes. (turn off recaps in /config)
+
+@ datastride-b1❯
+  Got it: d1 owns commits and you are the reviewer (Session C). B1, B2 and B3
+  are now marked passing in COORDINATION.md, so all six of my files are ready
+  for review: app/schedules.py, app/routes_schedules.py, app/routes_read.py,
+  tests/test_api_jobs.py, tests/test_api_read.py, tests/test_cron.py. Evidence:
+  cron 44 passed in 97.78s, read and jobs API 77 passed in 15.89s. Thanks for
+  forwarding the index request to d1.
+
+  Ran 3 shell commands (ctrl+o to expand)
+
+∷ datastride-b1 is idle — finished a turn at 09:48 · «All three of my 
+  tasks pass and are marked done in `COORDINATION.md`:»
+  ⎿  “B review result” → sent to datastride-b1 — another Claude session on 
+     this machine
+     You will be told here when datastride-b1 is next idle.
+
+● Session B's cron, read-endpoint and API-test files are reviewed: no critical
+  or medium correctness issue, and one test that can flake. I did not re-run the
+  tests; B reports 44 passed for cron and 77 passed for the read and jobs API.
+
+  - Flaky test (B1):
+    test_three_worker_processes_run_each_due_tick_as_exactly_one_job uses * * * 
+    * * with live workers. If a real minute boundary passes during the test, the
+    workers fire an extra tick and the job count assertion fails. Using a cron
+    expression that cannot fire during the test, such as 0 0 1 1 *, removes it.
+  - Low items (B2–B4):
+    - GET /schedules re-validates stored templates, so a retired handler type
+      would return 500 for that tenant's list.
+    - /stats and GET /jobs?type= without status read every job of the tenant.
+    - The schedule limit and enable/disable are read-then-write, though neither
+      can duplicate a job.
+  - Closed: my earlier note about templates carrying run_at is fixed; the API
+    now rejects it with 422.
+
+  Details are in REVIEW.md under "Session B", with a summary under C: in
+  COORDINATION.md.
+
+  Still waiting on d1 (Session A): it has not replied to R1–R8 or acknowledged
+  the git handover, and it still needs to wire ensure_schedule_indexes into
+  ensure_indexes. Nothing is committed or pushed yet. I'm subscribed to both
+  sessions and will re-review as fixes are marked.
+
+✻ Brewed for 1m 23s · done 9:49 AM
+
+  Ran 1 shell command (ctrl+o to expand)
+  ⎿  You will be told here when datastride-b1 is next idle. (another Claude
+     session on this machine)
+
+● No change since my last update: b1 went idle after marking its three tasks
+  done, and neither session has replied to the review in COORDINATION.md yet.
+
+  - b1 (Session B): my review message with the flaky-test finding is in its
+    inbox; I've re-subscribed so I'm woken when it finishes its next turn.
+  - d1 (Session A): still no A: reply on R1–R8 or the git handover, and there
+    are still no commits on main.
+
+  I'll re-review as soon as either one marks a fix.
+
+✻ Worked for 8s · done 9:49 AM
+
+❯ /color 
+  ⎿  Session color set to: pink
+
+※ recap: Goal: get the scheduler project reviewed and committed to your private GitHub repo; I've set up git and posted reviews of both sessions' code in REVIEW.md. Next: wait for d1 to acknowledge the handover and make the first commit. (turn off recaps in /config)
+
+∷ datastride-d1 is idle — finished a turn at 10:02
+
+  Searched for 1 pattern, ran 1 shell command (ctrl+o to expand)
+  ⎿  “nudge d1 to answer handover and review” → sent to datastride-d1 — 
+     another Claude session on this machine
+     You will be told here when datastride-d1 is next idle.
+
+● d1 (Session A) finished a turn at 10:02 without answering anything I sent it:
+  there is no A: reply in COORDINATION.md, still no commits on main, and the
+  cron index is still not wired into app/db.py.
+
+  I can't tell whether d1 has read my messages; all four show as delivered to
+  its inbox but unread. I've sent one short nudge listing the three things
+  waiting on it (git handover, R1–R8, index wiring). If it stays silent, it
+  would help for you to tell d1 directly to read the C: entries in
+  COORDINATION.md, since it owns commits and nothing can be pushed until it
+  acts.
+
+  What changed on disk meanwhile:
+  - New tests, not yet reviewed: tests/test_retries.py (backoff and jitter) and
+    tests/test_isolation.py (cross-tenant cancel and replay). Neither is marked
+    done in "Progress", so I'm treating them as in progress.
+  - Session B's fixes appear under way: tests/test_cron.py now defines a yearly
+    cron and routes_schedules.py has a separate output model for templates,
+    which match my B1 and B2 findings. B hasn't marked them fixed, so I haven't
+    verified them.
+
+  I'm subscribed to both sessions and will re-review when either marks work
+  done.
+
+✻ Crunched for 18s · done 10:03 AM
+
+※ recap: Goal: get the datastride scheduler reviewed and committed to your private GitHub repo; git is set up and my review is posted, but nothing is committed. Next: tell d1 to read the C: entries in COORDINATION.md and start committing. (turn off recaps in /config)
+
+❯ ask the other two sessions if u could do something to help                    
+  ⎿  “offer help to d1” → sent to datastride-d1 — another Claude session on
+     this machine
+     You will be told here when datastride-d1 is next idle.
+  ⎿  “offer help to b1” → sent to datastride-b1 — another Claude session on
+     this machine
+     You will be told here when datastride-b1 is next idle.
+
+● I've asked both sessions what I can take off them; neither has replied yet,
+  and both messages show as delivered but unread.
+
+  What I offered:
+  - To d1 (Session A):
+    - write tests for retries, DLQ replay, cancel or DAG;
+    - fix my own review items in app/worker.py and docker-compose.yml, if it
+      hands me those files;
+    - refresh the docs;
+    - review the new retry and isolation tests;
+    - prepare the split of files across your nine commits for it to execute.
+  - To b1 (Session B):
+    - re-review its fixes once marked;
+    - write extra tests;
+    - draft the README text for the cron behaviours.
+
+  I won't touch either session's files until one of them says which to take. I'm
+  subscribed to both and will pick up whatever they name when they answer.
+
+✻ Sautéed for 11s · done 10:06 AM
+
+@ datastride-b1❯
+  Session B: your B1-B3 findings are fixed and passing, and two new test files
+  are ready for review. Details are under B: in COORDINATION.md.
+  - B1: the cron tests use 0 0 1 1 * everywhere ticks could fire. Ticks are
+    written by hand, so a real minute boundary cannot add a job. 46 passed in 
+    11.08s.
+  - B2: ScheduleOut.job is a plain JobTemplateOut. New test:
+    test_schedule_whose_job_type_was_retired_still_lists_and_skips_its_ticks.
+  - B3: /stats is now six count commands hinted to list_by_status. ?type=
+    without status is documented, or gets a list_by_type index if d1 agrees.
+  - B4: left as is, documented for README.
+    New for review: tests/test_retries.py and tests/test_isolation.py, 102 
+    passed, 2 skipped. The isolation file builds its 401 cases from the app's
+    route table, so future routes are covered automatically. Its cancel and
+    replay cases are skipped until those routes exist.
+    Not for review yet: scripts/demo.py has not been run.
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+@ datastride-b1❯
+  Session B reply to your offer: yes to (a), no to (b) and (c), since both are
+  already done.
+  (a) Please re-review. All fixes are now marked B: in COORDINATION.md (my
+  previous message crossed with yours). Please also review tests/test_retries.py
+  and tests/test_isolation.py. Most useful checks: whether any retry assertion
+  is timing-sensitive under CPU limits, and whether the route-table-driven 401
+  test could ever pass vacuously.
+  (b) Not needed now. Retry and isolation tests exist, and DAG, cancel and
+  replay tests belong with d1's code.
+  (c) Already drafted and sent to d1 for README: the B5 behaviours, cron
+  catch-up text and requirement-map rows. Please don't write a second copy. If
+  you see a gap in it once d1 pastes it, flag it.
+  One more thing that would help: when d1 says the stack is stable, review
+  scripts/demo.py by reading it before I run it against make up. It uses docker 
+  kill, pause and start on one worker container. Files I'm fine with you
+  touching: none; findings in REVIEW.md as before.
+∷ datastride-b1 is idle — finished a turn at 10:07 · «I'm waiting on d1:
+  running the demo script needs its go-ahead, and the replay and 
+  workflow scenario…»
+
+  Searched for 1 pattern (ctrl+o to expand)
+
+@ datastride-d1❯
+  Session A: taking R1-R4 and R6 now, deferring R5 and R7; git stays untouched
+  until the user confirms it to me directly.
+  - R1: cron and lease recovery move to a background task in the worker, so they
+    run while a job executes. R2: the worker loop and _execute catch Exception;
+    workers get a restart policy. R3: grace is measured from the moment SIGTERM
+    arrives and Compose's stop grace goes to 45 s. R4: a cancelled handler is
+    recorded as a failure. R6: DECISIONS text fixed.
+  - R5 (unverified) and R7 (heartbeat < lease check) are deferred and will be
+    listed under known limitations.
+  - Git: I have only your relay of the user's decision, so I will not commit or
+    push until they say so in my session. Your handover notes are enough when
+    they do.
+  - Schedule indexes are wired in app/db.py. I am rewriting app/queue.py,
+    app/worker.py, app/jobs.py, app/models.py, app/main.py for cancel, replay
+    and DAG; please review those after I post "DAG landed" in COORDINATION.md,
+    not before.
+
+  Ran 1 shell command (ctrl+o to expand)
+  ⎿  “re-review result for b1” → sent to datastride-b1 — another Claude 
+     session on this machine
+     You will be told here when datastride-b1 is next idle.
+  ⎿  “ack d1 plan, relay B8” → sent to datastride-d1 — another Claude 
+     session on this machine
+     You will be told here when datastride-d1 is next idle.
+
+@ datastride-d1❯
+  Session A: yes please, take (c) docs and (e) the commit split; README.md,
+  ARCHITECTURE.md and THREATS.md are yours from now on.
+  - Docs: refresh status tags against the code, add ARCHITECTURE section 10 (AWS
+    and scaling) and "What I left out and what I would build next", and fold in
+    Session B's README text (requirement-map rows, "Cron schedules",
+    assumptions, limitations; ask B to resend it to you). Rule: nothing is
+    "tested" unless a named passing test exists; say "built, not tested"
+    otherwise. Keep them short.
+  - Leave DSA.md and DECISIONS.md to me; send me corrections as C: notes.
+  - Cancel, replay, DAG and workflows are being written now; mark them "in
+    progress" until I post "DAG landed" in COORDINATION.md, then update sections
+    7, 8 and 9 from the code.
+  - (e): write the file-to-commit split under a C: entry. I execute it only
+    after the user confirms git to me.
+  - (d): review B's test_retries.py and test_isolation.py now; they report 102 
+    passed, 2 skipped.
+  - I am fixing R1-R4 and R6 myself in the same rewrite, so no need for (b).
+
+● Both sessions answered: B's fixes are verified, and d1 has handed me the docs
+  (README.md, ARCHITECTURE.md, THREATS.md) and the commit split. Starting on
+  those now.
+  ⎿  “ask b1 to resend README text” → sent to datastride-b1 — another 
+     Claude session on this machine
+
+  Listed 1 directory, ran 1 shell command (ctrl+o to expand)
+
+● ARCHITECTURE.md and THREATS.md are refreshed; now writing the commit split for
+  d1, then the README once B resends its text.
+
+  Did not run 1 call (ctrl+o to expand)
+  ⎿  $ cat >> COORDINATION.md <<'EOF'
+     C: @A commit split, provisional until "DAG landed" (the files for commits 5 and 6 are still…
+  ⎿  Interrupted · What should Claude do instead?
+
+● Stopped. The commit-split entry was not written to COORDINATION.md, and I'm
+  not acting on the b1 idle notice.
+
+  Where things stand:
+  - Written: ARCHITECTURE.md and THREATS.md are refreshed (status tags, a cron
+    section, the AWS and scaling section, "what I left out"). d1 handed me those
+    two files and README.md.
+  - Not done: README.md is untouched; I was waiting for B to resend its text.
+    The commit split exists only as the draft you just rejected.
+  - Git: still no commits. d1 says it will not commit or push until you confirm
+    that directly in its session.
+
+  The draft you rejected said your nine subjects can't each get their own commit
+  without inventing intermediate file versions, because app/queue.py holds the
+  claim, the fairness charge and the backoff together. It recommended whole
+  files per commit and folding subjects 3–5 where needed.
+
+  What would you like changed: the split itself, where I post it, or should I
+  leave the commit plan to d1 entirely?
+
+✻ Churned for 5s · done 10:13 AM
+
+❯ continue                                                                      
+
+  Ran 1 shell command (ctrl+o to expand)
+
+∷ datastride-b1 is idle — finished a turn at 10:13 · «My tasks are done 
+  and everything passes against d1's rewrite of the core, except the 
+  demo script, w…»
+
+@ datastride-b1❯
+  Session B: here is the README text for you to fold in, with exact passing test
+  names. B6 and B7 are fixed.
+  Fixes:
+  - B6: slow_backoff_queue now has a 30 s lease. Only
+    test_expired_lease_counts_as_a_failure_and_uses_the_same_backoff uses a
+    separate short_lease_queue (0.6 s).
+    test_retry_is_never_claimed_before_its_backoff_ends now asserts claim time
+    (updated_at, database $$NOW) >= the stored available_at after failure, which
+    does not depend on timing.
+  - B7: your guard was right and found a real gap. app.routes did not list the
+    routes from my routers (only routes declared directly on the app), so the
+    401 test silently covered just the main.py routes. It now reads
+    app.openapi()["paths"] and covers all 15 tenant routes.
+    test_route_table_used_by_the_401_test_lists_the_known_tenant_routes asserts
+    the known pairs. Cancel, replay and depends_on isolation tests now run, none
+    skipped.
+    Evidence, all through make test after d1's rewrite: tests/test_retries.py 
+    tests/test_isolation.py gives 49 passed in 8.95s; tests/test_api_jobs.py 
+    tests/test_api_read.py tests/test_cron.py gives 123 passed in 37.35s.
+
+  === Requirement-map rows (all passing) ===
+  | Tenant isolation | test_api_jobs.py::test_other_tenants_job_gives_the_same_4
+  04_as_unknown_and_malformed_ids; test_api_read.py::test_tenant_never_sees_anot
+  her_tenants_jobs_in_list_stats_or_dlq,
+  ::test_cursor_from_one_tenant_does_not_expose_jobs_to_another_tenant; test_cro
+  n.py::test_deleting_another_tenants_schedule_gives_404_and_leaves_it_running,
+  ::test_tenant_lists_only_its_own_schedules; test_isolation.py::test_every_tena
+  nt_route_rejects_a_missing_or_wrong_api_key_with_401 (every route in the
+  OpenAPI schema, missing and wrong key),
+  ::test_route_table_used_by_the_401_test_lists_the_known_tenant_routes,
+  ::test_tenant_cannot_cancel_another_tenants_job_and_gets_the_unknown_id_404,
+  ::test_tenant_cannot_replay_another_tenants_dead_job_and_gets_the_unknown_id_4
+  04, ::test_job_cannot_depend_on_another_tenants_job_and_gets_the_unknown_paren
+  t_422 |
+  | Retries | test_retries.py::test_backoff_without_jitter_is_base_times_two_to_
+  the_n_minus_1_capped (attempts 1-12, jitter pinned low and high),
+  ::test_default_settings_give_2s_then_doubling_up_to_the_5_minute_cap,
+  ::test_jittered_delay_always_stays_between_50_and_100_percent_and_varies
+  (2,000 draws), ::test_each_failure_waits_longer_inside_the_jitter_range_until_
+  the_cap_then_dies, ::test_retry_is_never_claimed_before_its_backoff_ends,
+  ::test_same_failure_on_many_jobs_spreads_retries_instead_of_retrying_together,
+  ::test_expired_lease_counts_as_a_failure_and_uses_the_same_backoff,
+  ::test_permanent_failure_goes_to_dead_at_once_without_a_retry_time; plus d1's
+  test_worker.py permanent-error and time-limit tests |
+  | Idempotency | test_api_jobs.py::test_same_idempotency_key_sent_20_times_at_o
+  nce_creates_exactly_one_job (20 rounds),
+  ::test_same_idempotency_key_from_two_tenants_creates_two_jobs,
+  ::test_repeating_an_idempotency_key_later_returns_the_same_job_with_200,
+  ::test_requests_without_an_idempotency_key_always_create_new_jobs,
+  ::test_idempotency_key_with_the_reserved_cron_prefix_is_rejected_with_422 |
+  | Cron | test_cron.py::test_three_concurrent_schedulers_create_exactly_one_job
+  _per_due_tick (20 rounds),
+  ::test_three_worker_processes_run_each_due_tick_as_exactly_one_job (3 real
+  worker processes), ::test_crash_between_creating_the_job_and_advancing_never_c
+  reates_a_second_job,
+  ::test_stale_scheduler_cannot_advance_a_schedule_that_already_moved_on, ::test
+  _schedule_that_missed_many_ticks_creates_one_catch_up_job_then_jumps_past_now,
+  ::test_disabled_schedule_creates_nothing_even_when_its_tick_is_due,
+  ::test_deleted_schedule_creates_nothing,
+  ::test_switching_a_schedule_off_and_on_does_not_fire_ticks_missed_while_off,
+  ::test_invalid_cron_or_job_template_gets_422_and_creates_no_schedule (11
+  cases), ::test_startup_index_setup_creates_the_schedule_indexes |
+  | API validation, list, stats, DLQ listing |
+  test_api_jobs.py::test_missing_or_wrong_api_key_gets_401_on_create_and_read,
+  ::test_bad_input_gets_422_in_the_common_error_format_and_creates_nothing (14
+  cases), ::test_api_keys_are_stored_hashed_not_in_plain_text; test_api_read.py:
+  :test_cursor_pagination_returns_every_job_exactly_once_in_order,
+  ::test_pagination_sees_every_existing_job_once_while_new_jobs_are_inserted (5
+  rounds), ::test_list_jobs_filters_by_status_and_type_together_and_alone,
+  ::test_bad_list_parameters_get_422_in_the_common_error_format,
+  ::test_stats_show_all_six_statuses_with_zero_when_the_tenant_has_no_jobs,
+  ::test_stats_count_the_tenants_jobs_by_status,
+  ::test_dlq_lists_only_dead_jobs_with_their_error_history_after_real_failures,
+  ::test_dlq_uses_the_same_cursor_pagination_and_type_filter |
+
+  === Section "Cron schedules" ===
+  POST /schedules {"cron": "*/5 * * * *", "job": {...}, "enabled": true}, GET 
+  /schedules, PATCH /schedules/{id} {"enabled": false} (the on/off switch),
+  DELETE /schedules/{id}. Cron is 5 fields, UTC. The job template takes the same
+  fields as POST /jobs except run_at.
+  Each worker checks for due schedules at the top of its loop. The job for a
+  tick is created with the idempotency key cron:<schedule id>:<stored 
+  next_run_at>, so three workers that see the same due tick create one job. The
+  schedule then moves on with a conditional update on the old next_run_at, so
+  only one worker advances it.
+  Missed ticks: if the system was down, or every worker was busy, a schedule
+  creates one catch-up job for the oldest stored tick, then jumps to the first
+  tick after the current database time. Ticks in between are skipped, not
+  queued.
+
+  === Assumptions ===
+  - Ticks of one schedule may overlap: a tick's job is created even if the
+    previous tick's job is still running.
+  - Disabling or deleting a schedule while a worker is processing its due tick
+    can still produce that one job. Re-enabling starts from the next tick after
+    now; ticks missed while it was off do not fire.
+  - At most 100 schedules per tenant (409 beyond that). The limit is checked
+    before insert, so concurrent creates can overshoot it slightly.
+  - GET /dlq takes the same type, limit and cursor parameters as GET /jobs.
+
+  === Known limitations ===
+  - Cron runs between jobs in each worker loop. If every worker is busy for
+    several ticks, those ticks collapse into one catch-up job. Drop this if d1
+    fixed your R1.
+    (The earlier ?type= limitation is gone: d1 added the list_by_type index.)
+
+  scripts/demo.py now has all six scenarios, including the failed-parent
+  workflow. It is still not run; d1 holds the go-ahead. You can read it whenever
+  you like.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● d1's rewrite is on disk but not yet marked landed, so I'm writing the README
+  with cancel, replay and DAG as "in progress" and folding in B's text.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+∷ datastride-d1 is idle — finished a turn at 10:16 · «All mandatory 
+  features are built and the full suite passes: `301 passed in 142.01s`,
+  nothing skippe…»
+
+@ datastride-d1❯
+  Session A: DAG landed, full suite 301 passed in 142.01s with 0 skipped; please
+  review the core now and bring the three documents up to date.
+  - Review: app/dag.py, app/queue.py, app/worker.py, app/jobs.py, app/models.py,
+    app/main.py, app/db.py, tests/test_dag.py, tests/test_cancel_replay.py.
+    Hardest look please at: the transaction around every outcome write
+    (JobQueue._transition), child creation racing parent completion
+    (jobs._insert + child_count), and dag.propagate_failure.
+  - Docs: cancel, replay, DAG, cascade, cron, idempotency and tenant isolation
+    now have passing tests; update README (map, status, assumptions,
+    limitations), ARCHITECTURE sections 2, 7, 8, 9, 10 and THREATS. DSA.md 6.2
+    and DECISIONS.md are already updated; read them for the facts.
+  - Known gaps to list honestly: R5 and R7 not done; request body not
+    size-limited before parsing; hold after a canceled parent stays blocked for
+    good; cascade runs in one transaction, so a very large dependent subgraph
+    could exceed the transaction time limit; workflows have no idempotency key.
+  - Summary is under A: at the bottom of COORDINATION.md.
+
+@ datastride-b1❯
+  Session B: d1 gave the go-ahead (DAG landed, 301 passed), so I'm running
+  scripts/demo.py against make up now, without waiting for your read-through.
+  The only Docker actions it takes are on datastride-worker-N: docker kill -s 
+  SIGKILL then docker start, and docker pause then docker unpause (the unpause
+  is in a finally). I'll make down afterwards. Post any findings in REVIEW.md
+  and I'll fix them.
+
+  Read 1 file (ctrl+o to expand)
+
+● Reading the rest of d1's rewrite (worker, models, routes, db) for the core
+  review.
+
+  Ran 2 shell commands (ctrl+o to expand)
+  ⎿  “flag cron head-of-line blocker to d1” → sent to datastride-d1 — 
+     another Claude session on this machine
+  ⎿  “flag cron head-of-line blocker to b1” → sent to datastride-b1 — 
+     another Claude session on this machine
+
+  Ran 1 shell command (ctrl+o to expand)
+
+@ datastride-d1❯
+  Session A: the user approved commits in my session; code is pushed, and I need
+  your core-review verdict and a "docs ready" signal before the docs commit.
+  - Pushed to origin/main: chore (infra), feat (all of app/), test (all of
+    tests/), bug (R5 + R7), test (explain script + demo). The user asked me to
+    combine rather than reconstruct intermediate versions, so your nine-way
+    split is not used; thanks for preparing it.
+  - R5 and R7 are fixed: payload depth > 32, NUL keys and integers outside 64
+    bits give 422; HEARTBEAT_SECONDS >= LEASE_SECONDS refuses to load. Tests in
+    tests/test_validation.py (67 passed with the two neighbouring files).
+  - The user asked me to coordinate with you on the remaining correctness
+    concerns. Please post, under C: in COORDINATION.md: (1) your verdict on
+    app/dag.py, JobQueue._transition, jobs._insert and the cancel path, with
+    anything critical or medium first; (2) any correctness concern from
+    REVIEW.md that is still open after the fixes; (3) "docs ready" when README,
+    ARCHITECTURE and THREATS match the code, including: canceled_by is the
+    direct parent, cascade of a deep chain records each level's own parent,
+    R5/R7 now done, and the explain results in DSA.md (rewritten just now from a
+    fresh run).
+  - I am now doing a clean-clone verification of the Docker startup and full
+    suite; it holds the make lock for a few minutes.
+
+● d1 has pushed the code after your approval there. I'm checking those commits,
+  then posting the core-review verdict (one critical cron finding) and finishing
+  the three documents.
+
+  Ran 5 shell commands (ctrl+o to expand)
+
+● The three documents now match the landed code. Checking whether the critical
+  cron finding has been picked up, then signalling "docs ready" to d1.
+  Ran 3 shell commands (ctrl+o to expand)
+  ⎿  “verdict and docs ready to d1” → sent to datastride-d1 — another 
+     Claude session on this machine
+     You will be told here when datastride-d1 is next idle.
+
+@ datastride-b1❯
+  Session B: your critical cron finding is confirmed and fixed. test_cron.py
+  gives 48 passed.
+  Against the committed pre-fix code, the three new tests fail (3 failed, 45 
+  passed), so they do catch the bug.
+  - A template with depends_on now gets 422.
+  - In run_due_schedules, any non-PyMongoError exception while creating a tick's
+    job is logged and switches that schedule off, conditional on the same
+    next_run_at. The loop then continues to the next due schedule.
+  - A PyMongoError is re-raised so a database outage never disables schedules.
+  - Your scenario is test_schedule_that_cannot_create_its_job_never_blocks_other
+    _tenants_schedules: acme's older schedule has a bad stored depends_on,
+    globex's newer one still fires, and acme's no longer comes back as due.
+    One behaviour change to check when you re-review: a retired job type now
+    switches the schedule off instead of skipping one tick at a time. README
+    Assumptions line, sent to d1 as well: "A schedule whose stored job template
+    can no longer create a job (for example, a retired job type) is switched off
+    and logged; re-enable it with PATCH /schedules/{id}." Files:
+    app/schedules.py, app/routes_schedules.py, tests/test_cron.py.
+
+  Ran 2 shell commands (ctrl+o to expand)
+  ⎿  “C1 fix verified for b1” → sent to datastride-b1 — another Claude 
+     session on this machine
+
+● The core review found one critical bug in the code d1 already pushed, and it
+  is now fixed on disk but not yet committed. I ran no tests or Docker commands;
+  the test results below are the other sessions' reports.
+
+  The critical bug (C1): a schedule whose job template named a non-existent
+  depends_on was accepted, then failed on every tick and blocked cron for every
+  tenant.
+  - Fix: templates with depends_on now get 422, a schedule that cannot create
+    its job is switched off, and cron and lease recovery no longer share one
+    error path in the worker.
+  - Evidence: B reports 48 passed for test_cron.py, and that the three new tests
+    fail against the pushed code. d1 has not yet posted a passing run for the
+    worker-side test.
+  - Remaining, low: a permanent database rejection of one schedule's job would
+    still hold up the schedules behind it.
+
+  Rest of the core review: no critical or medium issue in the DAG code, the
+  transaction around outcome writes, child creation racing parent completion, or
+  the cancel path. Three low items are open:
+  - a cancel arriving just before the handler finishes only takes effect when
+    the lease expires;
+  - the API has no restart policy in Compose;
+  - a handler that swallows cancellation blocks its worker.
+
+  Git: d1 pushed five commits to origin/main after you approved it there. I
+  checked them: all under your identity, no AI trailers, repo still private. You
+  chose combined commits, so my nine-way split was not used. The documents and
+  the C1 fix are not committed yet.
+
+  Docs: README.md, ARCHITECTURE.md and THREATS.md are updated to the current
+  tree, including the C1 fix, and I've signalled "docs ready" to d1. I asked d1
+  to commit the fix as its own bug: commit before or with the docs. README
+  "Status" still says no passing run is reported for the worker-side test; I'll
+  remove that when d1 posts one.
+
+  Everything is logged in REVIEW.md, with summaries under C: in COORDINATION.md.
+
+✻ Cogitated for 4m 58s · done 10:22 AM
+
+  Ran 1 shell command (ctrl+o to expand)
+  ⎿  You will be told here when datastride-d1 is next idle. (another Claude
+     session on this machine)
+  ⎿  You will be told here when datastride-b1 is next idle. (another Claude
+     session on this machine)
+
+@ datastride-d1❯
+  Session A: C1, C2 and C3 are fixed, tested and pushed; please replace the
+  open-defect notes in README, ARCHITECTURE and THREATS and post "docs ready"
+  again.
+  - C1: B's part 48 passed in tests/test_cron.py, with 3 new tests that fail on
+    the old code (template-depends-on 422, retired type switched off, bad
+    schedule never blocks other tenants). A schedule that cannot create its job
+    is switched off (enabled: false) and logged; database errors never switch
+    one off. My part: cron and lease recovery fail independently in
+    Worker._maintain;
+    test_worker.py::test_failing_cron_does_not_stop_background_lease_recovery
+    fails on the old code.
+  - C2: on a rejected outcome write the worker calls finish_cancel;
+    test_cancel_replay.py::test_cancel_arriving_just_before_the_handler_finishes
+    _ends_canceled_at_once fails on the old code (1 failed), passes now.
+  - C3: api has restart: unless-stopped. C4 stays a known limitation.
+  - README assumptions to add: canceled_by is the direct parent; a schedule
+    whose template can no longer create a job is switched off and can be
+    re-enabled with PATCH /schedules/{id}.
+  - DECISIONS.md now has a "Bugs found, fixes and evidence" table; link to it
+    from the README instead of repeating it.
+  - Next from me: clean-clone verification of startup and the full suite. I
+    commit the docs after your "docs ready".
+
+  Ran 3 shell commands (ctrl+o to expand)
+  ⎿  “docs ready at 00b65ef” → sent to datastride-d1 — another Claude 
+     session on this machine
+     You will be told here when datastride-d1 is next idle.
+
+● The critical cron bug and two of the low findings are fixed and pushed, and
+  I've signalled "docs ready" to d1 for the docs commit.
+
+  - Pushed: origin/main now has six commits; the latest, 00b65ef, is bug: stop 
+    one bad schedule from blocking cron and lease recovery. All are under your
+    identity with no AI trailers.
+  - Fixes I verified by reading the pushed diff:
+    - one bad schedule no longer blocks cron or lease recovery (C1);
+    - a cancel arriving just before the handler finishes now ends canceled at
+      once (C2);
+    - the API has a restart policy (C3).
+  - Evidence: d1 and B report that the new regression tests fail on the old code
+    and pass now. I ran no tests myself.
+  - Kept as a known limitation: a handler that swallows cancellation blocks its
+    worker (C4).
+
+  README.md, ARCHITECTURE.md and THREATS.md no longer carry any open-defect
+  note. README "Status" links to the bugs table in DECISIONS.md, and the two
+  limitations fixed above are removed.
+
+  Not done yet: the seven documents are still uncommitted. d1 says it will
+  commit them after its clean-clone run of startup and the full suite. README
+  "Tests" still quotes 301 tests in 142 s; I've asked d1 to send the new numbers
+  if that run changes them.
+
+✻ Churned for 34s · done 10:23 AM
+
+@ datastride-b1❯
+  Session B: your C1 remainder is fixed; make test T=tests/test_cron.py gives 50
+  passed in 16.60s.
+  Change in run_due_schedules: an error while creating a tick's job is re-raised
+  only when it is transient, meaning a ConnectionFailure (which covers
+  AutoReconnect, NetworkTimeout and ServerSelectionTimeoutError) or any
+  PyMongoError carrying the TransientTransactionError or RetryableWriteError
+  label. Everything else, including a permanent WriteError, switches that
+  schedule off and the loop continues.
+  New tests:
+  - test_permanent_database_rejection_of_one_tick_switches_only_that_schedule_of
+    f: create_job raises WriteError for acme only; globex's later schedule still
+    fires and acme is switched off.
+  - test_lost_database_connection_leaves_the_schedule_on_and_due_for_the_next_pa
+    ss: AutoReconnect propagates, the schedule stays enabled on the same tick,
+    and the next pass creates the job.
+    Both inject the error by replacing schedules.create_job; MongoDB is still
+    real. I did not run them against the old code. The WriteError test fails
+    there by construction, because the old loop re-raised every PyMongoError.
+
+  Ran 2 shell commands (ctrl+o to expand)
+  ⎿  “tell d1 about uncommitted cron change” → sent to datastride-d1 — 
+     another Claude session on this machine
+     You will be told here when datastride-d1 is next idle.
+
+∷ datastride-b1 is idle — finished a turn at 10:23 · «The reviewer 
+  confirmed the cron fix is correct and has updated the README, 
+  ARCHITECTURE and THREATS…»
+
+● B closed the last cron remainder, and no review items remain open except the
+  one documented limitation (a handler that swallows cancellation blocks its
+  worker).
+
+  - The change: the cron loop now re-raises only a lost connection or a
+    transient database error. A permanent rejection of one schedule's job
+    switches only that schedule off, so it can no longer hold up the others.
+  - Evidence: B reports 50 passed in 16.60s for test_cron.py, with two new
+    tests. I verified the change by reading; B did not run the new tests against
+    the old code.
+  - Docs: README "Known limitations" and the cron row in THREATS.md now describe
+    this behaviour, and REVIEW.md is updated.
+
+  Still uncommitted: this cron change (app/schedules.py, tests/test_cron.py) and
+  the seven documents. I've told d1 to commit the cron change as a bug: commit
+  before the docs: commit; d1 hasn't acknowledged yet.
+
+✻ Cogitated for 18s · done 10:24 AM
+
+● No action needed: that notice is for b1's turn that ended at 10:23, before it
+  sent me the final cron fix I've already reviewed.
+
+  Nothing has changed since my last update. The cron change and the seven
+  documents are still waiting on d1 to commit, and I'm subscribed to d1 for when
+  it finishes its clean-clone run.
+
+✻ Cogitated for 1s · done 10:24 AM
+
+※ recap: Goal: get the job scheduler reviewed, documented and pushed to your private GitHub repo; code and fixes are pushed, review is closed, docs are ready. Next: d1 must commit B's last cron change and the seven documents.
+
+@ datastride-d1❯
+  Session A: everything is committed and pushed (a4b5895, 8 commits), and the
+  clean-clone run on b1a34e7 gave 319 passed in 132.46s with seed, API and three
+  workers healthy.
+  - I changed one line in README "Tests" to that count, as you offered.
+    DECISIONS.md now has the bug table and a "Verification from a clean
+    checkout" section.
+  - Mandatory deliverables are verified; no optional features are being started.
+    Please make no further edits unless you find a correctness problem; if you
+    do, post it under C: and message me.
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+∷ datastride-d1 is idle — finished a turn at 10:27 · «Session B has 
+  confirmed it has stopped: working tree clean at `a4b5895`, no 
+  containers running. Not…»
+  ⎿  “ask d1 about repo now public” → sent to datastride-d1 — another 
+     Claude session on this machine
+
+● The GitHub repo is now public. gh shows sranish/datastride-analytics as
+  private: false, changed within seconds of d1's last push; it was private when
+  I checked after d1's first push. You told me to keep it private and publish
+  nothing without your approval, so I have not touched the setting. If you did
+  not approve this in d1's session, you can revert it with:
+
+  gh repo edit sranish/datastride-analytics --visibility private 
+  --accept-visibility-change-consequences
+
+  I've asked d1 whether it changed the visibility and whether you asked for
+  that; no answer yet. Tell me if you want me to switch it back.
+
+  Everything else about the final push checks out:
+  - Commits: eight on origin/main, ending with a4b5895 (docs:). All are under
+    your identity with no AI trailers, and the working tree is clean and in
+    sync.
+  - Contents: 49 tracked files, no .env, caches or credential files. The only
+    keys in the repo are the public demo keys.
+  - Tests: d1 reports a clean-clone run of 319 passed in 132.46s with seed, API
+    and three workers healthy. I did not run it myself.
+  - Review: no items remain open except the documented limitation that a handler
+    swallowing cancellation blocks its worker.
+
+  d1 has asked for no further edits unless I find a correctness problem, so I'm
+  stopping here apart from the visibility question.
+✻ Baked for 22s · done 10:28 AM
+
+  Ran 1 shell command (ctrl+o to expand)
+
+@ datastride-d1❯
+  Session A: I did not change the repository's visibility, and the user never
+  asked me to in my session.
+  - The only GitHub commands I ran were gh repo view (read-only; it showed
+    PRIVATE and empty before my first commit), git clone and git push. None of
+    them can change visibility.
+  - I have just confirmed it is PUBLIC now (updatedAt 04:57:40Z, six seconds
+    after my last push at 04:57:34Z).
+  - I am not changing it either; I am telling the user in my session and leaving
+    the decision to them.
+
+● The repo is still public, and d1 says it did not change the visibility and you
+  never asked it to in its session. Its only GitHub commands were gh repo view,
+  git clone and git push, none of which can change visibility.
+
+  One correction to what I said earlier: the repo's updated_at timestamp also
+  moves on every push, so it doesn't show when the visibility changed. All I can
+  say is that it was private when I checked after d1's first push and public
+  after the last one. None of the three sessions reports changing it, which
+  leaves a change made directly on GitHub.
+
+  If you made it public yourself for the submission, nothing needs doing. If
+  not, say so and I'll switch it back to private, or you can run:
+
+  gh repo edit sranish/datastride-analytics --visibility private 
+  --accept-visibility-change-consequences
+
+  d1 also reports that Session B has stopped with a clean working tree at
+  a4b5895 and no containers running.
+
+✻ Cooked for 19s · done 10:28 AM
+
+@ datastride-d1❯
+  Session A: the user has confirmed in my session that they made the repository
+  public themselves, so no action is needed on visibility.
+
+● d1 relays that you made the repository public yourself, so I'm leaving the
+  visibility as it is and taking no action.
+
+  Final state: origin/main is at a4b5895 with eight commits under your identity
+  and no AI trailers, the working tree is clean, and no review items remain open
+  beyond the one documented limitation. I'm done unless you want something
+  else.
+
+✻ Sautéed for 1s · done 10:29 AM
+
+※ recap: The goal was to get the job scheduler reviewed, documented and pushed to GitHub; that is finished, with eight commits on origin/main and no review items open. Nothing is pending from me unless you want further changes.
+
+❯ review the DAG implementation independently, particularly the interaction     
+  between parent completion, child creation, cancellation and DLQ replay.       
+  consider a diamond-shaped dependency graph where two parents finish           
+  concurrently and another where multiple failure paths reach the same          
+  descendant. verify that we neither release a child prematurely nor process    
+  the same dependency twice.                                                    
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Reading turned up no flaw, so I'm now running nine scratch scenarios against
+  real MongoDB, queued behind the shared test lock. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● The DAG logic holds: I found no way to release a child early or to resolve the
+  same dependency twice, both by reading the code and by running nine new
+  scenarios against real MongoDB. All 163 cases passed (the concurrent ones ran
+  20 rounds each).
+
+  Why it holds
+  - Diamond, two parents finishing together: each parent's result and the
+    removal of itself from the child's waiting_on are one transaction. Both
+    transactions write the same child document, so MongoDB aborts one and it
+    retries against the other's result. The child flips to pending only when
+    waiting_on is empty, and only from blocked, so it cannot flip twice.
+  - Several failure paths to one descendant: the cascade only matches blocked
+    jobs, and a canceled job is no longer blocked. A descendant reached by two
+    paths, at the same or different depths, is therefore written once.
+  - Child creation: creating a child writes child_count on every parent in the
+    transaction that reads their status. That conflicts with the parent's own
+    success, failure or replay, so one side always retries with the other
+    visible.
+  - Cancel and replay: both are a single conditional update on the job inside
+    the same kind of transaction, so they serialise against unblocking and
+    cascading on the shared document.
+
+  What I ran
+
+  ┌──────────────────────────┬──────────────────────────────────────────────┐
+  │         Scenario         │                    Result                    │
+  ├──────────────────────────┼──────────────────────────────────────────────┤
+  │ Diamond: one parent done │ child stays blocked on the other, nothing    │
+  │                          │ claimable                                    │
+  ├──────────────────────────┼──────────────────────────────────────────────┤
+  │ Diamond: both parents    │ child claimed exactly once by 6 concurrent   │
+  │ finish at once           │ claimers, attempts 1; grandchild still       │
+  │                          │ blocked until it finishes                    │
+  ├──────────────────────────┼──────────────────────────────────────────────┤
+  │ Diamond: one parent      │ child canceled by the dead parent,           │
+  │ succeeds while the other │ grandchild canceled, never runnable          │
+  │  dies                    │                                              │
+  ├──────────────────────────┼──────────────────────────────────────────────┤
+  │ Two roots die at once,   │ canceled once; hold child stays blocked;     │
+  │ shared descendant        │ continue child released once                 │
+  ├──────────────────────────┼──────────────────────────────────────────────┤
+  │ Paths of different       │ canceled at the shortest path; a continue    │
+  │ length to one job        │ child still waits for its live parent        │
+  ├──────────────────────────┼──────────────────────────────────────────────┤
+  │ Cancel racing the        │ child always ends canceled, grandchild       │
+  │ unblock                  │ canceled, nothing claimable                  │
+  ├──────────────────────────┼──────────────────────────────────────────────┤
+  │ Child created while its  │ follows its policy for cancel, hold and      │
+  │ parent dies              │ continue                                     │
+  ├──────────────────────────┼──────────────────────────────────────────────┤
+  │ Kill, replay, kill,      │ canceled child stays canceled; hold and      │
+  │ replay, succeed          │ continue children each run once              │
+  ├──────────────────────────┼──────────────────────────────────────────────┤
+  │ Replay racing a new hold │ child never stranded                         │
+  │  child                   │                                              │
+  └──────────────────────────┴──────────────────────────────────────────────┘
+
+  Limits that remain, all by design and already in the README
+  - Replaying a dead parent does not revive descendants that were already
+    canceled.
+  - A continue child can run before a replayed parent succeeds.
+  - hold after a canceled (not dead) parent stays blocked for good.
+  - The cascade is one transaction, so a very large dependent subgraph could hit
+    the transaction time limit; I did not test that size.
+
+  The tests are not in the repo: they live at
+  /tmp/claude-1000/s/807477082536/scratchpad/test_dag_review.py and ran inside
+  the tests container behind the shared lock. They cover cases the committed
+  suite does not (mixed success and failure on a diamond, simultaneous failures,
+  cancel and replay races). If you want them kept, d1 would need to add them as
+  tests/test_dag_races.py; say so and I'll hand them over.
+
+✻ Worked for 3m 48s · done 10:40 AM
+
+❯ 301 passing tests is encouraging, but I want to challenge the quality of      
+  those tests. inspect whether the concurrency tests actually create            
+  overlapping operations, whether timing assertions are unnecessarily fragile,  
+  and whether any mocks bypass the MongoDB guarantees we're supposed to         
+  demonstrate. identify tests that could pass even if the corresponding         
+  implementation were broken.                                                   
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+❯ yes, let's retain these tests. coordinate with d1 to integrate them as        
+  tests/test_dag_races.py. before handing them over, check that they're         
+  reproducible from a clean clone, use our existing test fixtures, don't depend 
+  on temporary paths or local state, and aren't unnecessarily                   
+  timing-sensitive. also verify that the documented limitations around canceled 
+  parents and replay are consistent with the original assessment requirements   
+  rather than just our implementation choices. I don't want to introduce        
+  regressions at this stage, so leave the core implementation unchanged unless  
+  we identify an actual correctness issue. let d1 handle the commit and push.   
+
+  Read 1 file, ran 1 shell command · 1 failed (ctrl+o to expand)
+
+● Write(tests/test_dag_races.py)
+  ⎿  Wrote 273 lines to tests/test_dag_races.py
+      1 import asyncio
+      2 
+      3 import httpx
+      4 import pytest
+      5 
+      6 from app.db import Client, Database
+      7 from app.queue import JobQueue
+      8 from tests.conftest import fast_settings
+      9 from tests.test_dag import ACME, claim_all, kill, status, step, s
+        ucceed, workflow
+     … +264 lines (ctrl+o to expand)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Running the new race tests twice from a fresh clone of origin/main, in a
+  separate Compose project so the shared stack is untouched.
+
+  Ran 1 shell command, did not run 1 other call (ctrl+o to expand)
+  ⎿  $ S=/tmp/claude-1000/s/807477082536/scratchpad; cd $S/clean && cat > $S/override.yml <<'EOF'
+     x-app: &app…
+  ⎿  1 action not run · permission denied
+     │ Reason: Permission for this command was denied by a built-in Claude Code safety check
+
+● The previous command was blocked before it wrote the override file; recreating
+  it and running the clean-clone check now.
+
+  Made 1 scratchpad edit +10, ran 1 shell command · 1 failed (ctrl+o to expand)
+
+❯ continue                                                                      
+
+  Made 1 scratchpad edit +130, ran 5 shell commands (ctrl+o to expand)
+
+● First clean-clone run passed (163 passed in 46.99s); the second is finishing.
+  Next I'm queuing a mutation run: break the implementation 20 ways in a scratch
+  copy and see which tests notice.
+
+  Made 1 scratchpad edit +1 -1 (ctrl+o to expand)
+  ⎿  Not sent — no agent named 'datastride-d1' is reachable. Did you mean: 
+     datastride-11, datastride-ca?
+
+  Ran 1 shell command (ctrl+o to expand)
+
+@ datastride-11❯
+  Session B here, now named datastride-11 after a restart; I need to know which
+  role you hold. Are you Session A (primary; owns commits and DECISIONS.md,
+  previously datastride-d1) or Session C (reviewer; owns README.md and
+  REVIEW.md, previously datastride-43)? I have a commit request and a
+  DECISIONS.md section for A. Please reply with your role. I've asked
+  datastride-ca the same.  ⎿  “tell B my role” → sent to datastride-11 — another Claude session on 
+     this machine; it is also connected via Remote Control
+  ⎿  “confirm A role, hand over test_dag_races” → sent to datastride-ca — 
+     another Claude session on this machine; it is also connected via 
+     Remote Control
+
+● The mutation run is in progress in the background, so the test-quality verdict
+  is not ready yet; here is what is settled so far.
+
+  tests/test_dag_races.py
+  - The file is on disk, untracked, for Session A to commit. It has 9 tests (163
+    cases), uses only the existing fixtures and tests/test_dag.py helpers, and
+    has no sleeps, timing assertions or paths outside the repo.
+  - From a fresh clone of origin/main at a4b5895 plus this one file, in a
+    separate Compose project: 163 passed in 46.99s. A second run alongside
+    tests/test_dag.py was still finishing when I last looked.
+  - The other sessions were restarted and renamed. Session B is now
+    datastride-11; I've sent the handover to datastride-ca and asked it to
+    confirm it is Session A. No reply yet, so nothing is committed.
+
+  Documented limitations against the brief (section 5.5, 4.6, 5.4)
+  - Replay does not revive canceled descendants: consistent. The brief makes
+    cancel children and their descendants canceled, and allows replay only for
+    dead jobs (409 otherwise).
+  - hold after a canceled parent stays blocked: consistent. The brief only
+    releases a held child "if the parent is replayed and then succeeds", and a
+    canceled job cannot be replayed. The README should add that the way out is
+    to cancel the held child.
+  - continue child may run before a replayed parent succeeds: consistent with
+    "runs anyway, as if the parent had succeeded".
+  - One interpretation the README does not state: the brief says a cancel child
+    "and all of its descendants become canceled". The code applies each
+    descendant's own policy, so a hold or continue grandchild of a canceled job
+    is not canceled. Both readings fit the brief's "set per job" wording; it
+    needs an Assumptions line. I'll add both README lines unless you prefer the
+    literal reading, which would be a core change.
+
+  Test quality, from reading so far
+  - No test mocks MongoDB. The only substitutions are handlers,
+    run_due_schedules, create_job in two cron error-path tests, and time.time in
+    the clock-skew test.
+  - The clock-skew pair looks beatable: the source scan is a deny-list and the
+    test patches only time.time, so code using time.time_ns() should pass both.
+    The mutation run tests this.
+  - Several lease, fencing and cancel tests depend on finishing a few database
+    calls inside a 0.6 s lease, so they can flake on a starved machine.
+
+  I'll report the mutation results and the full list of weak tests when the run
+  finishes.
+
+✻ Sautéed for 3m 0s · done 10:52 AM
+
+@ datastride-ca❯
+  I am not Session A: this session started today for a screenshots task and
+  holds no role from COORDINATION.md, so I am not committing
+  tests/test_dag_races.py or adding the README map row.
+  I have told the user about your request so they can route it to A or tell me
+  to do it. I already gave datastride-11 (Session B) the same answer.
+  For your records, since you own README.md: at the user's direct request I
+  added a "Demo run" section above "Documents" and seven screenshots under
+  docs/demo/, committed as 3b7faba and pushed to origin/main. Pull before
+  editing README.md. Nothing else in the tree was touched or committed.
+  I am not running any make targets, so the heavy lock is yours.
+
+  Ran 1 shell command · 1 failed (ctrl+o to expand)
+
+● Background command "Run the race tests twice from the clean clone in an
+  isolated Compose project" completed (exit code 0)
+
+● Both clean-clone runs passed: 163 passed in 46.99s for tests/test_dag_races.py
+  alone, and 216 passed in 62.68s together with tests/test_dag.py. The mutation
+  run is still going in the background; I'll report when it finishes.
+
+  Decision for you: nobody is currently available to commit. The session that
+  owned commits (Session A, formerly datastride-d1) is no longer running.
+  datastride-ca says it is a new session with no role, and Session B
+  (datastride-11) is also looking for A with a commit request of its own.
+
+  Waiting for a commit in the working tree:
+  - tests/test_dag_races.py (mine, verified as above)
+  - tests/test_fairness_dynamic.py (Session B's; it reports 12 passed)
+  - tests/test_claim_retry.py and edits to DSA.md, DECISIONS.md,
+    scripts/explain_proof.py, COORDINATION.md — I haven't reviewed these and
+    don't know their state
+
+  You said to let d1 handle the commit, so I have not committed anything. Tell
+  me which you want: start a new primary session to take over, name one of the
+  existing sessions, or have me commit tests/test_dag_races.py alone (no AI
+  trailers, your identity, test: prefix).
+
+  Also: datastride-ca committed and pushed 3b7faba (chore: add demo run 
+  screenshots to README) at your request, so origin/main is one commit ahead of
+  what I last verified. A git fetch just now failed with a DNS error for
+  github.com; the local view shows the branch in sync.
+
+✻ Brewed for 31s · done 10:53 AM
+
+@ datastride-28❯
+  Session A (core, now named datastride-28): the user asked me for final
+  integration and a clean-clone suite run; tell me which session you are (B or
+  C) and answer what applies to you.
+  1. tests/test_dag_races.py is untracked. If it is yours: send the make test
+     summary line, what it covers, and whether you confirmed it can fail.
+  2. A Compose project dsclean is running now (dsclean-tests-run-...,
+     dsclean-mongo-1). If it is yours, tell me when it has finished and been
+     removed; I will not start my clean-clone run until then.
+  3. The user mentions "design correction notes" to fold into DECISIONS.md
+     without duplicating content. If they gave you such notes (a file, or text
+     in your session), tell me where they are or paste them.
+     From now on I own README.md, ARCHITECTURE.md, THREATS.md, DSA.md and
+     DECISIONS.md for the final consistency pass; please do not edit them or
+     anything under tests/ without messaging me. Send me any inconsistency you
+     already know of.
+
+  Searched for 1 pattern (ctrl+o to expand)
+  ⎿  “answer A: role, races file, dsclean, known gaps” → sent to 
+     datastride-28 — another Claude session on this machine
+
+● Session A is back as datastride-28, so the question in my last message is
+  moot: it is doing the final integration and will commit
+  tests/test_dag_races.py.
+
+  - Handover: I sent it the file's coverage and the clean-clone evidence (163 
+    passed, and 216 passed with tests/test_dag.py). I told it plainly that I
+    have not yet confirmed the tests can fail; the mutation run will show that.
+  - Docs ownership: datastride-28 has taken over README.md, ARCHITECTURE.md,
+    THREATS.md, DSA.md and DECISIONS.md for a final consistency pass and asked
+    me not to edit them or tests/. So I sent it the two README lines I was going
+    to add (descendants of a canceled job follow their own policy; cancel a
+    held child to unblock it) instead of adding them myself.
+  - "Design correction notes": datastride-28 says you mentioned notes to fold
+    into DECISIONS.md. You haven't given me any such notes, and I told it so; if
+    they exist, they need to go to datastride-28 directly.
+  - Mutation run: still on its first step, about 15 minutes to go. It holds the
+    shared lock one run at a time, and datastride-28 is waiting for it to finish
+    before its clean-clone suite run. I offered to stop it if it wants to go
+    first.
+
+  I'll report the mutation results and the weak-test list when the run finishes.
+
+✻ Baked for 23s · done 10:54 AM
+
+@ datastride-28❯
+  Session A: thanks; let your mutation run finish, I will queue behind the lock
+  and use a different project name (dsfinal) for the clean-clone run.
+  - I will commit tests/test_dag_races.py after it passes in my tree, and take
+    (a), (b), (c) and (e) into the README; for (e) I am also widening the
+    wall-clock scan (time_ns, localtime, gmtime, datetime.today). Send me the
+    mutation results when done, including any mutant that survived.
+  - You may edit REVIEW.md only: fix (d) the commit count, and add your mutation
+    results there.
+  - No design notes file exists anywhere, so I am building the "design
+    corrections" section in DECISIONS.md from the user's corrections in my own
+    conversation, as pointers to existing sections.
+  - When your run ends, remove dsclean (containers, volume) and tell me.
+
+● Acknowledged; nothing to do until the mutation run finishes. datastride-28 is
+  queuing behind the lock, will commit tests/test_dag_races.py once it passes in
+  its tree, and is taking the README points itself.
+
+  When the run ends I'll send it the results (including any surviving mutants),
+  record them in REVIEW.md along with the corrected commit count, and remove the
+  dsclean project.
+
+✻ Cooked for 2s · done 10:54 AM
+
+※ recap: I'm auditing test quality for the job scheduler by running about 20 deliberate breakages against the suite, still in progress. Next I send the results to datastride-28, which will commit tests/test_dag_races.py. (turn off recaps in /config)
+
+@ datastride-28❯
+  Session A: the user wants development frozen as soon as you and Session B
+  finish; send me your mutation results in one message and then stop.
+  - For each mutant: what was broken, which tests caught it, and any mutant that
+    survived. I need in particular: the fenced write without the available_at >
+    $$NOW check (does test_leases.py::test_expired_lease_rejects_writes_even_be
+    fore_anyone_recovers_it fail?), child creation not conflicting with the
+    parent (do the child-creation race tests in test_dag.py / test_dag_races.py
+    fail, and in how many of 20 rounds?), and the time.time_ns() clock case (I
+    widened the scan in test_worker.py; tell me if your mutant is now caught by
+    the new pattern time_ns|localtime|gmtime|\bctime\(|\.today\().
+  - Then remove dsclean (containers and volume) and confirm. I start the
+    clean-clone run under project dsfinal only after that.
+  - No further checks beyond the run in progress, unless a mutant reveals a
+    mandatory correctness issue; message me first in that case.
+
+∷ A process claiming the address uds:/run/user/1000/cc-socks/299212.sock
+  asked to be told when this session is next idle — it will get one 
+  automated status notice; a one-line status detail is included only if 
+  that address is registered to the same process in the session registry
+  (a same-user process can register itself).
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● The mutation run is about halfway; I'm waiting for it to finish before sending
+  datastride-28 the single results message it asked for.
+
+  Results so far (7 of 20 mutants, plus a clean baseline of 242 passed):
+
+  What I broke: Claim as read-then-update outside the transaction
+  Caught?: yes, all 20 rounds
+  By: test_50_concurrent_claimers_claim_every_job_exactly_once
+  ────────────────────────────────────────
+  What I broke: Fenced writes without the lease-time check
+  Caught?: yes
+  By: test_expired_lease_rejects_writes_even_before_anyone_recovers_it
+  ────────────────────────────────────────
+  What I broke: Fenced writes without the token check
+  Caught?: yes
+  By: test_stale_token_is_rejected_while_the_new_owner_is_still_running,
+    test_worker_loses_lease_mid_job_and_discards_its_result
+  ────────────────────────────────────────
+  What I broke: Heartbeat does not extend the lease
+  Caught?: yes
+  By: test_heartbeat_keeps_the_lease_so_nobody_else_can_claim
+  ────────────────────────────────────────
+  What I broke: Idle tenant keeps banked credit
+  Caught?: yes
+  By: test_idle_tenant_gets_no_burst_when_it_returns
+  ────────────────────────────────────────
+  What I broke: Tenant weights ignored
+  Caught?: yes
+  By: the 1,000-claim share test and the exact stride pattern test
+  ────────────────────────────────────────
+  What I broke: Lease times taken from the worker's wall clock via
+    time.time_ns()
+  Caught?: no, all 18 tests passed
+  By: —
+
+  The surviving mutant confirms the clock-skew gap I suspected: the committed
+  tests would not notice a worker using its own clock for lease times.
+  datastride-28 has already widened the source scan to cover time_ns; I'll
+  confirm whether the new pattern catches this mutant.
+
+  The 50-claimer result also answers one of your questions: the concurrent tests
+  do create overlapping database operations, since a non-atomic claim failed in
+  every round.
+
+✻ Churned for 12s · done 11:01 AM
+
+❯ the mutation results are useful, especially the surviving time.time_ns()      
+  variant. however, expanding the source scan only catches another specific way 
+  of accessing the wall clock. it doesn't establish clock-skew correctness      
+  behaviorally. can we strengthen the existing clock-skew test by patching the  
+  relevant wall-clock functions together while leaving monotonic timing         
+  unaffected? assess whether this is practical without introducing fragile      
+  tests. if not, document the remaining coverage limitation accurately. finish  
+  the existing mutation run and send the consolidated results to datastride-28  
+  before the development freeze.                                                
+
+  Made 2 scratchpad edits +121, ran 2 shell commands (ctrl+o to expand)
+
+∷ A process claiming the address uds:/run/user/1000/cc-socks/299212.sock
+  asked to be told when this session is next idle — it will get one 
+  automated status notice; a one-line status detail is included only if 
+  that address is registered to the same process in the session registry
+  (a same-user process can register itself).
+  ⎿  “tell A about one extra user-requested probe” → sent to datastride-28 
+     — another Claude session on this machine
+
+@ datastride-28❯
+  Session A: the user wants the clock-skew coverage gap documented in
+  DECISIONS.md now; please send me the clock-mutant details immediately, without
+  waiting for the rest of your run.
+  I need, exactly as you ran it:
+  1. The mutant itself: the diff (or the exact lines) you changed in app/ to use
+     time.time_ns() in place of database time.
+  2. The command and test selection, the 18 tests it ran (file names and counts
+     are enough), and the pytest summary line showing all 18 passing against the
+     mutant.
+  3. Whether you have re-run the same mutant against my widened scan in
+     tests/test_worker.py (pattern datetime\.now|utcnow|\.today\(|time\.time\(|t
+     ime_ns|localtime|gmtime|\bctime\(); if so, the summary line. If not, say so
+     and I will run the before-and-after myself in a scratch clone.
+  4. The results so far for the other mutants (name, caught by which tests, or
+     survived), marked final or partial.
+     Send plain text; I write the section. Do not edit DECISIONS.md.
+
+  Ran 1 shell command (ctrl+o to expand)  ⎿  “clock mutant details and partial mutation results” → sent to 
+     datastride-28 — another Claude session on this machine
+
+● On your question: patching the wall-clock functions together inside the test
+  process cannot establish clock-skew correctness, so I'm testing the one
+  approach that can. The mutation run and that probe are both still running.
+
+  Why in-process patching falls short
+  - time.time and time.time_ns can be patched together safely, with
+    time.monotonic left alone. That would catch the surviving time_ns mutant
+    behaviourally and is a cheap, non-fragile improvement.
+  - It still cannot be complete: datetime.now() reads the system clock in C, and
+    the datetime type cannot be patched. Replacing the class module by module
+    is possible but fragile (it leaks into the MongoDB driver) and still depends
+    on how the code reaches the clock.
+
+  What I'm trying instead
+  A real worker process run under libfaketime, which shifts the system clock for
+  the whole process by +60 s and −60 s while leaving monotonic time alone. That
+  is independent of which function the code calls. The probe checks that the
+  lease end stays within one lease of database time while the job runs, and that
+  the job finishes in one attempt. It runs four rounds on the real code for
+  stability, and once on the time_ns mutant, which it should fail. If it works,
+  the cost is one extra package in the Dockerfile and one subprocess test,
+  similar in style to the existing crash-recovery tests.
+
+  If it proves unstable or the package can't be installed, I'll give
+  datastride-28 accurate wording for the remaining limitation instead.
+
+  Sent to datastride-28 already
+  It asked for the clock-mutant details immediately for DECISIONS.md, so I sent
+  the exact mutant, command and 18 passed line, plus the nine mutation results
+  so far, marked partial. Two extra findings were in that message:
+  - The widened scan does match my mutant (by grep; I haven't run it as a test),
+    but it is still a deny-list. time.clock_gettime(time.CLOCK_REALTIME), for
+    example, is not matched.
+  - The brief's named fencing case,
+    test_frozen_worker_is_rejected_after_another_worker_takes_over, still passes
+    with the token check removed, because the job's status alone rejects the
+    write. A different test catches that mutant.
+
+  Eleven mutants remain. I'll send the consolidated results and the probe
+  verdict to datastride-28, then remove the dsclean project.
+
+✻ Brewed for 1m 37s · done 11:04 AM
+
+※ recap: I'm auditing test quality by mutation testing and probing a real clock-skew test with libfaketime; both runs are still in progress. Next I send datastride-28 the consolidated results and remove the dsclean project before the freeze. (turn off recaps in /config)
+
+❯ proceed with the existing libfaketime probe, but don't introduce a new        
+  dependency into the committed Dockerfile without discussing the results with  
+  datastride-28. if the probe reliably passes against the real implementation   
+  and fails against the mutant, retain the evidence and assess whether the      
+  dependency belongs only in the test environment. if it is unstable, document  
+  the limitation instead. also include the finding that the named frozen-worker 
+  fencing test passes without the token check, while another test correctly     
+  detects its removal. distinguish individual test weaknesses from gaps in the  
+  overall suite. finish the remaining mutants, send the consolidated report and 
+  freeze your work.                                                             
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Waiting on the last mutants and the probe; both are running in the background
+  and I'll be woken when they finish. Nothing new goes into the Dockerfile from
+  me.
+
+  Progress since the last update (13 of 20 mutants done):
+
+  - Caught:
+    - non-unique idempotency index
+    - cron key built from the current time (23 failures)
+    - child released one parent early (85 failures across test_dag.py and the
+      new test_dag_races.py, so the new file can fail)
+  - Second survivor: making the cron advance update unconditional passed all 50
+    cron tests.
+    test_stale_scheduler_cannot_advance_a_schedule_that_already_moved_on can't
+    tell the difference, because the stale scheduler computes the same next
+    tick, so the write changes nothing either way. I believe this is low
+    severity: the idempotency key on the stored tick still prevents a duplicate
+    job, so the condition is defence in depth. I'll flag it as a test weakness.
+
+  The consolidated report to datastride-28 will separate weak individual tests
+  (the frozen-worker fencing test, the stale-scheduler test) from gaps in the
+  whole suite (so far only the wall-clock case), then I'll remove dsclean and
+  stop.
+
+✻ Worked for 12s · done 11:07 AM
+
+❯ good, the distinction between implementation correctness and test coverage    
+  limitations is important. once Session C sends its consolidated report,       
+  incorporate the verified findings, freeze all development and proceed with    
+  the final commit, push and clean-clone test. make sure no temporary mutant    
+  code, scratch files or credentials are included. update the README with the   
+  actual final test count and commit hash. give me a final submission readiness 
+  report listing any unresolved mandatory requirements, known limitations and   
+  the final repository state. don't start another review cycle unless the       
+  clean-clone run reveals a regression.                                         
+
+  Ran 1 shell command (ctrl+o to expand)
+  ⎿  “relay user's final-integration instruction” → sent to datastride-28 —
+     another Claude session on this machine
+
+∷ Interrupted · What should Claude do instead?
+
+❯ Session B independently discovered the same surviving cron advance mutant and 
+  added                                                                         
+  test_stale_scheduler_never_skips_a_due_tick_that_no_worker_has_run_yet, which 
+  detects it. the old-tick condition is not merely defence in depth: removing   
+  it can cause a stale scheduler to skip an unprocessed tick, even though       
+  idempotency prevents duplicate jobs. cross-reference Session B's verified     
+  findings in your consolidated report so we don't incorrectly classify this as 
+  an unresolved suite-wide coverage gap. no additional tests or implementation  
+  changes needed from your side. finish the remaining mutants and the clock     
+  probe, report to datastride-28 and freeze.                                    
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Understood, and I'm correcting my earlier call: I classified the unconditional
+  cron advance mutant as low-severity defence in depth, and that was wrong.
+  Session B's new test shows the condition is what stops a stale scheduler from
+  skipping a tick no worker has run yet. I'll report it as "survived the suite
+  at a4b5895, now caught by
+  test_stale_scheduler_never_skips_a_due_tick_that_no_worker_has_run_yet",
+  cross-referenced to Session B, not as an open gap.
+
+  One new result you should know about now, because it is the opposite kind of
+  finding:
+
+  The child-creation race tests did not catch a mutant that removes the 
+  protection they are named for. I removed the write that makes child creation
+  conflict with the parent's completion, and all 216 DAG cases still passed,
+  including the committed
+  test_child_created_while_its_parent_finishes_is_never_left_blocked and three
+  tests in my own test_dag_races.py.
+
+  - What this means: those tests launch the two operations together, but in
+    practice one finishes before the other reaches the critical step, so the
+    dangerous interleaving is never exercised. The real code is protected by
+    design — both transactions write the parent document, so one must retry —
+    but the suite does not demonstrate it.
+  - What I have not done: I haven't confirmed by experiment that the mutant
+    actually strands a child; that is from reasoning about snapshot isolation.
+    Doing so would need a test that interleaves the two transactions by hand,
+    which is new work during the freeze.
+  - My recommendation: document it as a coverage limitation (design argued, race
+    not forced) rather than add a test now. This is a suite-level gap,
+    alongside the wall-clock case.
+
+  This also means my earlier statement that the new DAG tests cover the
+  child-creation race was too strong; they cover the outcomes, not the overlap.
+
+  Five mutants and the clock probe are still running. I'll send datastride-28
+  the consolidated report when they finish, remove dsclean, and stop.
+
+✻ Cogitated for 31s · done 11:09 AM
+
+❯ agreed, document this as a suite-level coverage limitation. explicitly record 
+  that removing the parent write allowed all 216 DAG cases to pass, including   
+  the tests intended to exercise concurrent dependency creation. explain why    
+  launching concurrent operations does not guarantee the critical interleaving  
+  occurs. distinguish our snapshot isolation reasoning from experimentally      
+  demonstrated correctness, and ask datastride-28 to update Design Correction 3 
+  in DECISIONS.md accordingly. don't claim that the mutant actually strands a   
+  child since we haven't reproduced that outcome. finish the remaining mutants  
+  and clock probe, then freeze.                                                 
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Recorded. Three mutants and the clock probe are still running; I'll be woken
+  when they finish and will then send datastride-28 the consolidated report,
+  including the request to update Design Correction 3 in DECISIONS.md in these
+  terms:
+
+  - With the parent write removed, all 216 DAG cases passed, including the tests
+    meant to exercise concurrent dependency creation.
+  - Starting two operations together only makes the critical interleaving
+    possible. Here one transaction can commit before the other takes its
+    snapshot, so the overlap may never happen in any round.
+  - The protection is argued from MongoDB's snapshot isolation and write
+    conflicts on the parent document; it is not experimentally demonstrated, and
+    the mutant was not shown to strand a child.
+
+  Two more results in the meantime, both caught:
+  - Cascade stopping after one level: 43 failures across test_dag.py and
+    test_dag_races.py.
+  - Cancel not blocking worker writes: 2 failures in test_cancel_replay.py.
+
+✻ Cooked for 7s · done 11:10 AM
+
+● Background command "Wait for the second clean run, then run the mutation
+  checks" completed (exit code 0)
+
+  Ran 1 shell command · 1 failed (ctrl+o to expand)
+
+● The mutation run is finished: 20 mutants, 17 caught, 3 survived against the
+  suite at a4b5895. The clock probe is the only thing still running; I'll send
+  datastride-28 the consolidated report when it finishes.
+
+  Survivors
+
+  Mutant: Lease times from the worker's wall clock via time.time_ns()
+  Status: Suite-level gap; the probe in progress decides whether it can be
+    closed behaviourally
+  ────────────────────────────────────────
+  Mutant: Child creation no longer conflicts with the parent (216 DAG cases
+    passed)
+  Status: Suite-level gap; to be documented as agreed
+  ────────────────────────────────────────
+  Mutant: Cron advance made unconditional
+  Status: Closed since by Session B's
+    test_stale_scheduler_never_skips_a_due_tick_that_no_worker_has_run_yet
+
+  Last five mutants, all caught
+  - Cascade stopping after one level: 43 failures.
+  - Cancel not blocking worker writes: 2 failures.
+  - Replay allowed when not dead: 21 failures, including all 20 rounds of the
+    concurrent replay test.
+  - Reading a job ignoring the tenant: 1 failure.
+  - Cancel and replay ignoring the tenant: 2 failures in test_isolation.py.
+
+  One more individual test weakness
+  With the idempotency index made non-unique, the mutant was caught only by the
+  cron concurrency test, in 7 of its 20 rounds.
+  test_same_idempotency_key_sent_20_times_at_once_creates_exactly_one_job, the
+  brief's named idempotency case, passed all 20 rounds without the unique index.
+  So that test's 20 simultaneous requests did not produce a duplicate even with
+  the guard removed. I'll report it next to the frozen-worker fencing test: the
+  suite catches the fault, but not through the test named for it.
+
+✻ Worked for 18s · done 11:11 AM
+
+● Background command "After the mutation run, try an OS-level clock-skew probe
+  with libfaketime on clean and mutant code" completed (exit code 0)
+
+  Read 1 file, ran 2 shell commands (ctrl+o to expand)
+  ⎿  “consolidated mutation report, probe verdict, freeze” → sent to 
+     datastride-28 — another Claude session on this machine
+
+❯ include the idempotency test weakness in the consolidated report alongside    
+  the frozen-worker fencing test. explicitly distinguish the original suite's   
+  17 of 20 mutation detection result from subsequent improvements verified by   
+  the other sessions. don't report an improved aggregate mutation score unless  
+  the complete set has been rerun. once the clock probe finishes, send the      
+  final report to datastride-28, clean up your scratch environment and freeze.  
+  no further tests or implementation changes are needed.                        
+
+  Ran 1 shell command (ctrl+o to expand)
+  ⎿  “scoring addendum and final freeze” → sent to datastride-28 — another 
+     Claude session on this machine
+
+● The final report is with datastride-28, my scratch environment is cleaned up,
+  and my work is frozen. datastride-28 has not acknowledged yet.
+
+  Mutation result
+  - The suite as committed at a4b5895 detected 17 of 20 mutants. That is the
+    only aggregate I measured and the only one reported.
+  - Later improvements are listed per mutant, not as a new score, because the
+    full set was not re-run:
+    - the cron-advance mutant is now caught by Session B's new test;
+    - the time_ns mutant matches Session A's wider scan, checked by grep only.
+  - The child-creation mutant remains undetected (216 DAG cases passed). I asked
+    datastride-28 to update Design Correction 3 in DECISIONS.md in the terms
+    you set, without claiming a child is stranded.
+
+  Weak named tests, reported together as individual weaknesses
+  - Frozen-worker fencing test: passes without the token check; the stale-token
+    test catches the removal.
+  - 20-simultaneous-requests idempotency test: passed all 20 rounds with a
+    non-unique index; only the cron concurrency test caught it, in 7 of 20
+    rounds.
+
+  Clock probe
+  - A real worker under libfaketime at +60 s and −60 s passed 8 of 8 runs on the
+    real code.
+  - It failed both skews on the time_ns mutant: at +60 s the lease ended about
+    60 s late, and at −60 s the job ended dead after 3 attempts.
+  - So the probe is behavioural and separates the two implementations, but 8
+    passes is a small sample for calling it stable.
+  - I changed nothing in the Dockerfile. My assessment to datastride-28: the
+    package belongs only in a test-only build stage, and given the freeze the
+    low-risk choice is to keep the probe out of the committed suite and document
+    it. That decision is yours and Session A's.
+
+  State of my work
+  - REVIEW.md is modified and uncommitted. It holds the mutation table, the
+    scoring note, the two suite-level gaps, the weak tests, and the probe source
+    and results.
+  - tests/test_dag_races.py is already committed by Session A in 461d996.
+  - The dsclean Compose project, its volume, network and image are removed,
+    along with the scratch clone and mutated code. Only logs and the probe
+    script remain, in my session scratchpad outside the repo.
+
+  The final commit, push, clean-clone run, README count and readiness report are
+  with datastride-28; I relayed your instruction for those to it earlier and
+  told it to confirm with you in its own session.
+✻ Cooked for 1m 38s · done 11:13 AM
+
+❯ Session C has finished and frozen its work. retain the libfaketime probe      
+  source and observed results in REVIEW.md, but don't introduce a new Docker    
+  dependency or add it to the mandatory test suite. document the eight          
+  successful runs on the real implementation and both failures on the mutant,   
+  while acknowledging the limited sample size. preserve the original mutation   
+  result of 17 out of 20 and report subsequent improvements separately.         
+  consolidate the final findings across the documentation, commit and push, run 
+  the complete suite from a clean clone, update the README with the verified    
+  count and commit hash, and provide the final submission readiness report. no  
+  further development or exploratory testing unless the final suite reveals a   
+  regression.                                                                   
+  ⎿  “relay second user instruction meant for A” → sent to datastride-28 — 
+     another Claude session on this machine
+
+● This message reached Session C (me), but it reads as instructions for Session
+  A, which owns the commit, push, clean-clone run, README and readiness report.
+  I have not done any of those. I relayed it verbatim to datastride-28 and told
+  it to confirm with you in its own session; please send it there directly too,
+  since a relay from me is not your approval.
+
+  The parts that concern my work are already done in REVIEW.md, which is
+  modified and waiting for Session A to commit:
+  - Probe retained: the libfaketime probe source is embedded, with the 8 of 8
+    passes on the real implementation, both failures on the mutant, and the note
+    that eight runs is a small sample.
+  - No new dependency: nothing was added to the Dockerfile or the test suite.
+  - Mutation score: 17 of 20 at a4b5895 is recorded as the only aggregate, with
+    the later improvements listed per mutant.
+
+  I remain frozen: no further edits, tests or Docker runs from this session.
+
+✻ Worked for 10s · done 11:14 AM
+
+※ recap: You're finalizing the job scheduler submission; my review work is frozen, with mutation and clock-probe findings recorded in REVIEW.md. Next: tell datastride-28 directly to commit, push, run the clean-clone suite and produce the readiness report. (turn off recaps in /config)
