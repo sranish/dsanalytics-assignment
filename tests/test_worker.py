@@ -49,7 +49,7 @@ async def test_job_past_its_time_limit_is_failed_without_waiting_for_a_heartbeat
     await add_job(db, type="sleep", payload={"seconds": 30}, timeout_seconds=0.3)
 
     started = time.monotonic()
-    stored = await run_one(queue, db, heartbeat_seconds=5)
+    stored = await run_one(queue, db, heartbeat_seconds=5, lease_seconds=20)
 
     assert time.monotonic() - started < 2
     assert stored["status"] == "pending" and stored["attempts"] == 1

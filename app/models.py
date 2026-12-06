@@ -11,6 +11,25 @@ MAX_DELAY_SECONDS = 365 * 24 * 3600
 MAX_TIMEOUT_SECONDS = 24 * 3600
 
 MAX_WORKFLOW_JOBS = 500
+MAX_PAYLOAD_DEPTH = 32
+INT64 = 2**63
+
+
+def payload_problem(payload: dict[str, Any]) -> str | None:
+    pending: list[tuple[Any, int]] = [(payload, 1)]
+    while pending:
+        value, depth = pending.pop()
+        if depth > MAX_PAYLOAD_DEPTH:
+            return f"payload must not be nested deeper than {MAX_PAYLOAD_DEPTH} levels"
+        if isinstance(value, dict):
+            if any("\x00" in key for key in value):
+                return "payload keys must not contain a NUL character"
+            pending.extend((item, depth + 1) for item in value.values())
+        elif isinstance(value, list):
+            pending.extend((item, depth + 1) for item in value)
+        elif isinstance(value, int) and not -INT64 <= value < INT64:
+            return "payload integers must fit in 64 bits"
+    return None
 
 JobStatus = Literal["blocked", "pending", "running", "succeeded", "dead", "canceled"]
 ParentFailure = Literal["cancel", "hold", "continue"]
@@ -37,6 +56,9 @@ class JobCreate(BaseModel):
     @field_validator("payload")
     @classmethod
     def payload_size(cls, value: dict[str, Any]) -> dict[str, Any]:
+        problem = payload_problem(value)
+        if problem is not None:
+            raise ValueError(problem)
         if len(json.dumps(value, separators=(",", ":")).encode()) > MAX_PAYLOAD_BYTES:
             raise ValueError("payload must be at most 64 KB of JSON")
         return value

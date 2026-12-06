@@ -1,6 +1,7 @@
 import socket
+from typing import Self
 
-from pydantic import Field
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -21,3 +22,9 @@ class Settings(BaseSettings):
     maintenance_seconds: float = 1.0
 
     seed_tenants: str = ""
+
+    @model_validator(mode="after")
+    def heartbeat_fits_in_lease(self) -> Self:
+        if self.heartbeat_seconds >= self.lease_seconds:
+            raise ValueError("HEARTBEAT_SECONDS must be smaller than LEASE_SECONDS")
+        return self
