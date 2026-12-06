@@ -469,3 +469,17 @@ commit before the docs commit. README "Known limitations" and the THREATS cron r
 it (unreachable database: schedules stay on; permanent rejection: only that schedule is switched
 off). "Docs ready" holds for the tree that includes this change. No open review items remain
 except C4, which is documented.
+
+B: User asked for dynamic-participation and mixed-priority fairness tests. New file
+`tests/test_fairness_dynamic.py` (B-owned, uncommitted): `make test T=tests/test_fairness_dynamic.py`
+gives `12 passed in 49.58s`. Checked against two injected claim bugs (temporary file, deleted):
+idle tenants keep their old `vtime` (banked credit) fails all 5 idle/return tests (9 cases);
+claim the globally highest priority job (priority before fairness) fails all 8 tests (12 cases).
+No fairness bug found in `app/queue.py`.
+
+B: Cron crash-consistency review (user request). Read-only review found no duplicate-job or lost-tick
+path: every crash point leaves 0 or 1 job for the tick and a retry converges. New cases in
+`tests/test_cron.py` (real process `os._exit` before and after the job insert; scheduler waking
+after two later ticks; tick job canceled before the retry): `54 passed in 18.21s`. Also added
+`## Mutation check of the fairness tests` to `DECISIONS.md` at the user's request (no Session A
+was reachable at that moment); Session A (datastride-28) informed.

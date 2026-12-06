@@ -88,19 +88,25 @@ are recorded in `COORDINATION.md`, "Progress". Test names are in the named file.
 | Idempotency | `test_api_jobs.py::test_same_idempotency_key_sent_20_times_at_once_creates_exactly_one_job` (20 rounds), `::test_same_idempotency_key_from_two_tenants_creates_two_jobs`, `::test_repeating_an_idempotency_key_later_returns_the_same_job_with_200`, `::test_requests_without_an_idempotency_key_always_create_new_jobs`, `::test_idempotency_key_with_the_reserved_cron_prefix_is_rejected_with_422` | passing |
 | Cron | `test_cron.py::test_three_concurrent_schedulers_create_exactly_one_job_per_due_tick` (20 rounds), `::test_three_worker_processes_run_each_due_tick_as_exactly_one_job` (3 real worker processes), `::test_crash_between_creating_the_job_and_advancing_never_creates_a_second_job`, `::test_stale_scheduler_cannot_advance_a_schedule_that_already_moved_on`, `::test_schedule_that_missed_many_ticks_creates_one_catch_up_job_then_jumps_past_now`, `::test_disabled_schedule_creates_nothing_even_when_its_tick_is_due`, `::test_deleted_schedule_creates_nothing`, `::test_switching_a_schedule_off_and_on_does_not_fire_ticks_missed_while_off` | passing |
 | API validation, list, stats | `test_api_jobs.py::test_bad_input_gets_422_in_the_common_error_format_and_creates_nothing` (14 cases), `::test_api_keys_are_stored_hashed_not_in_plain_text`; `test_api_read.py::test_cursor_pagination_returns_every_job_exactly_once_in_order`, `::test_pagination_sees_every_existing_job_once_while_new_jobs_are_inserted` (5 rounds), `::test_list_jobs_filters_by_status_and_type_together_and_alone`, `::test_stats_count_the_tenants_jobs_by_status` | passing |
-| DAG | `test_dag.py::test_workflow_with_a_loop_is_rejected_with_422_showing_the_path_and_creates_nothing`, `::test_workflow_with_unknown_or_duplicate_key_or_over_500_jobs_is_rejected`, `::test_workflow_of_500_jobs_is_created_in_full`, `::test_child_stays_blocked_until_every_parent_succeeds_and_shows_parents_and_children`, `::test_parents_finishing_together_unblock_the_child_exactly_once` (20 rounds), `::test_child_created_while_its_parent_finishes_is_never_left_blocked` (20 rounds), `::test_unblocked_child_still_waits_for_its_own_run_at` | passing |
+| DAG | `test_dag.py::test_workflow_with_a_loop_is_rejected_with_422_showing_the_path_and_creates_nothing`, `::test_workflow_with_unknown_or_duplicate_key_or_over_500_jobs_is_rejected`, `::test_workflow_of_500_jobs_is_created_in_full`, `::test_child_stays_blocked_until_every_parent_succeeds_and_shows_parents_and_children`, `::test_parents_finishing_together_unblock_the_child_exactly_once` (20 rounds), `::test_child_created_while_its_parent_finishes_is_never_left_blocked` (runs the race without forcing the critical ordering; see "Known limitations") (20 rounds), `::test_unblocked_child_still_waits_for_its_own_run_at` | passing |
 | Cascade | `test_dag.py::test_failed_parent_cancels_descendants_once_including_a_job_with_two_parents`, `::test_hold_keeps_the_child_blocked_until_the_parent_is_replayed_and_succeeds`, `::test_continue_runs_the_child_as_if_the_failed_parent_had_succeeded`, `::test_canceling_a_parent_cascades_and_records_the_parent`, `::test_child_of_an_already_failed_parent_follows_its_policy_at_creation` | passing |
 | Cancel | `test_cancel_replay.py::test_cancelling_a_pending_job_cancels_it_at_once_and_it_is_never_claimed`, `::test_cancelling_a_finished_job_gives_409_and_an_unknown_job_404`, `::test_cancelling_a_running_job_rejects_every_later_write_by_its_worker`, `::test_worker_sees_the_cancel_at_its_next_heartbeat_and_stops_the_handler`, `::test_cancelled_running_job_whose_worker_died_ends_canceled_not_retried`; cross-tenant: `test_isolation.py::test_tenant_cannot_cancel_another_tenants_job_and_gets_the_unknown_id_404`, `::test_tenant_cannot_replay_another_tenants_dead_job_and_gets_the_unknown_id_404`, `::test_job_cannot_depend_on_another_tenants_job_and_gets_the_unknown_parent_422` | passing |
 | Input the database cannot store | `test_validation.py::test_payload_that_mongodb_cannot_store_is_rejected_with_422_not_a_server_error`, `::test_json_nested_far_beyond_the_limit_is_rejected_not_a_server_error`, `::test_heartbeat_not_shorter_than_the_lease_is_refused_at_startup` | passing |
+| Claim retry and lost replies | `test_claim_retry.py` (4 tests): two workers racing for one job claim it once and charge the tenant once (20 rounds); a lost commit reply retries the commit only; a claim whose outcome is never learned is recovered by lease expiry; the one-attempt edge case | passing |
+| Fairness under changing load | `test_fairness_dynamic.py` (8 tests): tenant returning from idle with 1,000 urgent jobs, idle length does not matter, repeated idle and return, delayed jobs earn no credit, priority cannot take share across tenants, mixed priorities, urgent burst, tenant joining while 3 workers claim (5 rounds) | passing |
+| DAG and cascade races | `test_dag_races.py` (9 tests, concurrent ones 20 rounds): diamond with one parent unfinished, parents finishing together, one parent succeeding while the other dies, two roots dying together, failure paths of different length, cancel racing the unblock, child created while its parent dies (3 policies; runs the race but does not force the critical ordering, see "Known limitations"), replay after a cascade, `hold` child created during a replay | passing |
 
 Tests I am less sure are stable: the lease tests use a 0.6 s lease, and the crash test starts
-real worker processes. Both passed in every run so far (5 runs) but depend on the machine not
+real worker processes. Both passed in every full run so far but depend on the machine not
 being starved; the containers are CPU-limited, which makes this more likely, not less.
 
-The clock-skew test shifts `time.time()` by 60 seconds and shows behaviour does not change. On
-its own that would also pass for code using `datetime.now()`, so
-`test_worker.py::test_application_code_never_reads_the_wall_clock` scans `app/` for wall-clock
-calls. Together they support the claim; neither runs a worker on a machine with a wrong clock.
+Clock skew: the skew test shifts `time.time`, `time.time_ns` and the `datetime` used by the
+queue module by 60 seconds each way, and a source scan looks for known wall-clock calls in
+`app/`. A mutation check showed the earlier versions of both let a lease computed from the
+worker's clock pass, and that a clock source outside their lists still does. The details and
+the remaining gap are in `DECISIONS.md`, "Clock-skew test coverage gap". Neither test runs a
+worker on a machine with a wrong clock; a one-off run of a real worker under a shifted system
+clock passed 8 of 8 and failed the wrong-clock mutant, but is not part of the suite.
 
 ## Status
 
@@ -153,6 +159,10 @@ Not built: rate limits, key rotation, metrics, archival of finished jobs.
   replayed and succeeds) or `continue` (treat the failed parent as done).
 - `canceled_by` is the direct parent that caused the cancel, at every level of a cascade, not
   the job where the failure started.
+- A cascade applies each descendant's own `on_parent_failure`. A `cancel` child is canceled and
+  the cascade continues below it, but a `hold` or `continue` grandchild of a canceled job is
+  held or released, not canceled. The brief says a `cancel` child "and all of its descendants"
+  are canceled and also that the behaviour is "set per job"; this follows the per-job reading.
 - Replay puts a `dead` job back to `pending` with `attempts` 0 and keeps its error history and
   fencing token. It does not revive descendants that were already canceled, and `continue`
   children may already have run.
@@ -171,8 +181,21 @@ Not built: rate limits, key rotation, metrics, archival of finished jobs.
 - `/stats` counts from an index but is still linear in the tenant's number of jobs.
 - Finished jobs are never deleted; cron deduplication relies on that.
 - Payloads are limited to 64 KB, 32 levels of nesting and 64-bit integers.
-- `hold` after a parent is canceled (not dead) stays blocked for good, because a canceled job
-  cannot be replayed.
+- `hold` after a parent is canceled (not dead) stays blocked, because a canceled job cannot be
+  replayed. The way out is to cancel the held child.
+- Every claim counts as an attempt, including one whose reply never reaches the worker. A job
+  with `max_attempts` 1 that is claimed and then orphaned (lost reply, or a worker killed right
+  after claiming) ends `dead` without its handler running
+  (`test_claim_retry.py::test_job_with_one_attempt_whose_claim_reply_is_lost_ends_dead_without_running`).
+  This follows from two rules in the brief, not from a defect: every claim counts as one
+  attempt, and a lease expiry is a failure. The database cannot tell a worker that never
+  started the handler from a handler that killed its worker at once, and the second is the
+  poison job that must reach the dead-letter queue. The job is not lost: it is listed in
+  `/dlq` with a "lease expired" error and can be replayed. The default is 3 attempts.
+- A child created at the moment its parent finishes is protected by a transaction conflict on
+  the parent document. The tests run that race but do not force the one ordering that would
+  expose a missing protection, so this guarantee is argued, not demonstrated by a failing test
+  (`DECISIONS.md`, design correction 3).
 - A cascade runs in one transaction. A very large dependent subgraph could exceed MongoDB's
   transaction time limit; then the parent's failure is not saved and is retried.
 - Workflows have no idempotency key; a retried `POST /workflows` creates a second workflow.
@@ -227,6 +250,8 @@ Stack up, all containers healthy:
 
 - [x] Source, Docker files, `.env.example`
 - [x] Test suite covering all of section 8 (see map above)
-- [ ] Complete AI history: export every session used (three Claude Code sessions)
-- [ ] Demo recording of the six scenarios
-- [ ] Final pass on all five documents
+- [x] Demo screenshots of the six scenarios (`docs/demo/`, shown under "Demo run")
+- [x] Final pass on all five documents
+- [ ] Complete AI history: every AI conversation used for this task, exported in full. That
+  means all Claude Code sessions (core, parallel and reviewer, including restarts) and every
+  conversation with any other assistant, such as ChatGPT

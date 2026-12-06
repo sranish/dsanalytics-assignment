@@ -297,10 +297,209 @@ the handler returns. Worth a line for handler authors next to the idempotency ru
 - `hold` after a canceled (not dead) parent stays blocked for good; a cascade is one
   transaction; workflows have no idempotency key (A's list).
 
+## Mutation run (test quality), base `a4b5895` + `tests/test_dag_races.py`
+
+Method: a fresh clone in a separate Compose project; for each mutant, a copy of `app/` with one
+fault is mounted read-only over `/srv/app` in the tests container and the tests for that area
+are run against real MongoDB. Nothing in the repository was mutated. Baseline on unmutated
+code: `242 passed`. 20 mutants: 17 caught, 3 survived at `a4b5895`.
+
+Scoring: 17 of 20 is the result for the suite as committed at `a4b5895`, and it is the only
+aggregate measured. Tests added afterwards by the other sessions (B's stale-scheduler test, A's
+wider wall-clock scan) are noted per mutant below, but the full set of 20 was not re-run
+against the later suite, so no improved score is claimed.
+
+| Mutant | Result | Tests that failed |
+|--------|--------|-------------------|
+| Claim as find-then-update outside the transaction | caught, 20 of 20 rounds | `test_50_concurrent_claimers_claim_every_job_exactly_once` |
+| Fenced writes without `available_at > $$NOW` | caught (1 test) | `test_expired_lease_rejects_writes_even_before_anyone_recovers_it` |
+| Fenced writes without the token condition | caught (2 tests) | `test_stale_token_is_rejected_while_the_new_owner_is_still_running`, `test_worker_loses_lease_mid_job_and_discards_its_result` |
+| Heartbeat does not extend the lease | caught | `test_heartbeat_keeps_the_lease_so_nobody_else_can_claim` |
+| Lease end from the worker's wall clock (`time.time_ns()`) | **survived**, `18 passed` | none; see "Clock skew" |
+| Idle tenants keep banked credit | caught | `test_idle_tenant_gets_no_burst_when_it_returns` |
+| Weights ignored | caught | 1,000-claim share test, exact stride pattern test |
+| Delayed job claimable early | caught (3 tests) | `test_delayed_job_is_never_claimed_before_its_run_time`, `test_retry_is_never_claimed_before_its_backoff_ends`, `test_unblocked_child_still_waits_for_its_own_run_at` |
+| No jitter | caught, 16 cases | three tests in `test_retries.py` |
+| Idempotency index not unique | caught, but only by cron | `test_three_concurrent_schedulers_create_exactly_one_job_per_due_tick` (7 of 20 rounds) |
+| Cron advance unconditional | **survived** at `a4b5895`, `50 passed`; since closed by Session B | now `test_stale_scheduler_never_skips_a_due_tick_that_no_worker_has_run_yet` |
+| Cron key from current time | caught, 23 cases | four tests in `test_cron.py` |
+| Child released one parent early | caught, 85 cases | `test_dag.py` and `test_dag_races.py` |
+| Unblock as read-modify-write outside the transaction | caught, 22 cases | `test_parents_finishing_together_unblock_the_child_exactly_once`, `test_cancel_racing_the_unblock_always_ends_canceled_and_never_runnable` |
+| Child creation does not write the parent | **survived**, `216 passed` | none; see below |
+| Cascade stops after one level | caught, 43 cases | five tests across both DAG files |
+| Cancel does not block worker writes | caught | two tests in `test_cancel_replay.py` |
+| Replay allowed when not dead | caught, 21 cases | concurrent replay test (all 20 rounds), 409 test |
+| `GET /jobs/{id}` ignores tenant | caught | `test_other_tenants_job_gives_the_same_404_as_unknown_and_malformed_ids` |
+| Cancel and replay ignore tenant | caught | two tests in `test_isolation.py` |
+
+What the run shows about overlap: the 50-claimer test, the concurrent replay test and the
+parents-finishing-together tests fail in most or all rounds when the guard is removed, so their
+operations do overlap in the database. No test mocks MongoDB.
+
+### Gaps in the suite as a whole
+
+1. **Child creation racing parent completion is not demonstrated.** With the parent write
+   (`child_count`) removed and `settle` no longer gated on it, all 216 DAG cases passed,
+   including `test_child_created_while_its_parent_finishes_is_never_left_blocked` and three
+   tests in `test_dag_races.py` written for this race. Starting two operations with
+   `asyncio.gather` makes the critical interleaving possible, not certain: the child's
+   transaction must take its snapshot before the parent's transaction commits, and the parent's
+   must not see the child. Here one side can finish before the other reaches that step in every
+   round. The protection rests on reasoning (both transactions write the parent document, so
+   snapshot isolation forces one to retry), not on an experiment. The mutant was not shown to
+   strand a child; that outcome was not reproduced. Closing the gap needs a test that drives
+   the two transactions step by step.
+2. **Clock skew.** See next section.
+
+### Weak individual tests (the fault is caught elsewhere)
+
+- `test_frozen_worker_is_rejected_after_another_worker_takes_over` (the brief's named fencing
+  case) passes without the token condition, because the job is already `succeeded` and
+  `status: running` rejects the write. The stale-token test catches the removal.
+- `test_same_idempotency_key_sent_20_times_at_once_creates_exactly_one_job` passed all 20 rounds
+  with a non-unique index; only the cron concurrency test noticed.
+- `test_stale_scheduler_cannot_advance_a_schedule_that_already_moved_on` cannot fail for an
+  unconditional advance, because the stale scheduler computes the same next tick. Session B
+  found this independently; the condition is required (without it a stale scheduler can skip a
+  tick no worker has run), and B's new test detects it.
+- `test_parents_finishing_together_unblock_the_child_exactly_once`: its last assertion
+  (`stored.get("attempts", 1) == 1`) cannot fail; the assertion before it is the real check.
+- Timing: several lease, fencing and cancel tests must complete a few database calls inside a
+  0.6 s lease, and `test_job_past_its_time_limit...` asserts under 2 s of wall time. They can
+  fail on a starved machine without a fault in the code.
+
+## Clock skew: what is and is not shown
+
+At `a4b5895` a worker that computes lease ends from its own wall clock through `time.time_ns()`
+passes every lease, fencing and worker test: the container clock equals the database clock, the
+skew test patches only `time.time`, and the source scan was a deny-list that did not name
+`time_ns`. Session A has widened the scan; it now matches this mutant (checked by grep, 2 hits).
+A scan is still static evidence and still a deny-list.
+
+In-process patching cannot be complete: `time.time` and `time.time_ns` can be patched together,
+but `datetime.now()` reads the system clock in C and the type cannot be patched.
+
+Probe, not part of the suite: a real worker process under `libfaketime` (`FAKETIME=+60s` and
+`-60s`, `DONT_FAKE_MONOTONIC=1`), which shifts `time.time`, `time.time_ns` and `datetime.now`
+by 60 s and leaves `time.monotonic` alone (verified in the child process). The worker runs a
+2.5 s `sleep` job with a 1 s lease; the probe samples the job about 24 times while it runs and
+requires the lease end to stay within one lease of database time and the job to end
+`succeeded` with one attempt.
+
+- Unmutated code: 8 of 8 passes (4 rounds at +60 and -60), about 3.5 s each.
+- `time_ns` mutant: fails both. At +60 the lease ends 60.7 to 60.9 s after database time; at
+  -60 the lease is already 59 s in the past and the job ends `dead` after 3 attempts.
+
+So the behaviour is correct under a real 60 s skew, by any access path, and the probe tells a
+wall-clock implementation from a database-clock one. It is not in the committed suite because
+it needs the `libfaketime` package, which is not in the image; adding it is a decision for the
+user and Session A. If added, it belongs in the test environment only (a separate build stage
+for the `tests` service), not in the API and worker image. Eight passes is a small sample for
+calling it stable.
+
+Probe source (`skew_probe.py`, run inside the tests container after
+`apt-get install libfaketime`, as `python skew_probe.py 4`):
+
+```python
+import asyncio
+import glob
+import os
+import subprocess
+import sys
+import time
+from datetime import timedelta
+from uuid import uuid4
+
+sys.path.insert(0, "/srv")
+
+from app.config import Settings  # noqa: E402
+from app.db import connect, ensure_indexes  # noqa: E402
+from app.seed import upsert_tenant  # noqa: E402
+from tests.conftest import add_job, db_now  # noqa: E402
+
+LIB = glob.glob("/usr/lib/*/faketime/libfaketime.so.1")[0]
+LEASE = 1.0
+SHOW = (
+    "import time, datetime;"
+    "print(time.time(), time.time_ns() / 1e9, datetime.datetime.now().timestamp(), time.monotonic())"
+)
+
+
+def fake_env(skew: int) -> dict[str, str]:
+    return {**os.environ, "LD_PRELOAD": LIB, "FAKETIME": f"{skew:+d}s", "DONT_FAKE_MONOTONIC": "1"}
+
+
+def clocks_seen(skew: int) -> str:
+    real, mono = time.time(), time.monotonic()
+    out = subprocess.run([sys.executable, "-c", SHOW], env=fake_env(skew), capture_output=True, text=True)
+    wall, wall_ns, dt_now, monotonic = (float(part) for part in out.stdout.split())
+    return (
+        f"time {wall - real:+.1f} time_ns {wall_ns - real:+.1f} "
+        f"datetime.now {dt_now - real:+.1f} monotonic {monotonic - mono:+.1f}"
+    )
+
+
+async def one(skew: int) -> str:
+    client = connect(Settings())
+    db = client[f"probe_{uuid4().hex[:10]}"]
+    await ensure_indexes(db)
+    await upsert_tenant(db, "acme", "key-acme", 1)
+    job = await add_job(db, type="sleep", payload={"seconds": 2.5})
+    env = {
+        **fake_env(skew),
+        "MONGO_DB": db.name,
+        "WORKER_ID": "skewed",
+        "LEASE_SECONDS": str(LEASE),
+        "HEARTBEAT_SECONDS": "0.3",
+        "IDLE_POLL_MIN_SECONDS": "0.02",
+        "IDLE_POLL_MAX_SECONDS": "0.05",
+    }
+    worker = subprocess.Popen([sys.executable, "-m", "app.worker"], env=env, stderr=subprocess.DEVNULL)
+    problems: list[str] = []
+    samples = 0
+    deadline = time.monotonic() + 25
+    try:
+        while time.monotonic() < deadline:
+            doc = await db.jobs.find_one({"_id": job["_id"]})
+            now = await db_now(db)
+            if doc["status"] == "running":
+                samples += 1
+                left = doc["available_at"] - now
+                if not timedelta(0) < left <= timedelta(seconds=LEASE + 0.3):
+                    problems.append(f"lease ends {left.total_seconds():+.1f}s from database now")
+            if doc["status"] in ("succeeded", "dead"):
+                break
+            await asyncio.sleep(0.1)
+        doc = await db.jobs.find_one({"_id": job["_id"]})
+        if (doc["status"], doc["attempts"], doc["errors"]) != ("succeeded", 1, []):
+            problems.append(f"ended {doc['status']} attempts={doc['attempts']} errors={len(doc['errors'])}")
+        if samples < 5:
+            problems.append(f"only {samples} samples while running")
+    finally:
+        worker.terminate()
+        worker.wait()
+        await client.drop_database(db.name)
+        await client.close()
+    verdict = "PASS" if not problems else "FAIL " + "; ".join(sorted(set(problems))[:3])
+    return f"skew {skew:+d}: {verdict} ({samples} samples)"
+
+
+async def main() -> None:
+    for skew in (60, -60):
+        print("child clocks at", f"{skew:+d}:", clocks_seen(skew), flush=True)
+    for round_number in range(int(sys.argv[1])):
+        for skew in (60, -60):
+            started = time.monotonic()
+            print(round_number, await one(skew), f"{time.monotonic() - started:.1f}s", flush=True)
+
+
+asyncio.run(main())
+```
+
 ## Git
 
-Commits and pushes belong to Session A (user decision). Checked after A's push: six commits on
-`main` (`d81abd6` chore, `2c815f3` feat, `c83d7f0` test, `7b6f2a3` bug, `acb78e3` test, `00b65ef` bug), all by
+Commits and pushes belong to Session A (user decision). Checked after A's push: commits on
+`main`, six at the time of that check (`d81abd6` chore, `2c815f3` feat, `c83d7f0` test, `7b6f2a3` bug, `acb78e3` test, `00b65ef` bug), all by
 the user's git identity, no AI trailers, `origin` private, no `.env` or cache files tracked. The
 user chose combined commits over reconstructed intermediate versions, so the nine-way split in
 `COORDINATION.md` was not used. The documents are not committed yet.

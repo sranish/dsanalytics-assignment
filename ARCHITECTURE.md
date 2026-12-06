@@ -88,8 +88,11 @@ Two workers cannot both succeed: both write the same document, the second sees a
 its transaction retries, and the job is no longer `pending`.
 
 If the commit succeeds but the reply is lost, the driver retries the commit, which is
-idempotent. If the worker never learns the outcome, it holds no token and does nothing; the
-lease expires and the job is recovered, at the cost of one attempt.
+idempotent; the claim function is not run again, so no second job is claimed and the tenant is
+charged once (`test_claim_retry.py`, which commits for real and then raises the lost-reply
+error). If the worker never learns the outcome, it holds no token and does nothing; the lease
+expires and the job is recovered, at the cost of one attempt. For a job with `max_attempts` 1
+that means `dead` without having run.
 
 ## 4. Leases and fencing [tested]
 
@@ -117,6 +120,7 @@ since last successful renewal).
 Stride scheduling: each tenant has a `vtime`; the tenant with the lowest `vtime` and a ready job
 goes next, and its `vtime` grows by `2,520,000 / weight`. With weights 1, 1 and 3 the pattern is
 acme, globex, initech, initech, initech, repeating: 20%, 20%, 60%. Worked table in `DSA.md`.
+Tenants that go idle, return, or join mid-stream are covered by `test_fairness_dynamic.py`.
 
 What keeping this in the database costs: claims serialise on tenant documents and conflicting
 transactions retry, so claim throughput does not scale with worker count. Accepted for
@@ -146,7 +150,9 @@ transactions.
   conflicts and retries; the `blocked` filter makes a second flip impossible.
 - **Child created while the parent finishes.** Creating a child increments `child_count` on each
   parent in the same transaction that reads the parents' status. Creation and completion both
-  write the parent document, so one retries with the other's result visible.
+  write the parent document, so one retries with the other's result visible. This rests on
+  transaction conflict reasoning: the race tests pass, but a mutation check showed they also
+  pass without the parent write, so they do not prove it (`DECISIONS.md`, design correction 3).
 - **Cascade.** When a job ends `dead` or `canceled`, a breadth-first walk over its blocked
   descendants runs in the same transaction: `cancel` children become `canceled` with
   `canceled_by` set to their direct parent and form the next level, `continue` children drop
@@ -159,7 +165,7 @@ transactions.
   worker is gone, lease recovery writes `canceled` instead of retrying. If the handler finishes
   before the worker sees the flag, the rejected result write is followed by the cancel write.
 
-Tests: `test_dag.py` (13), `test_cancel_replay.py` (8). Limits: `README.md`, "Known
+Tests: `test_dag.py`, `test_dag_races.py`, `test_cancel_replay.py`. Limits: `README.md`, "Known
 limitations".
 
 ## 8a. Cron [tested]

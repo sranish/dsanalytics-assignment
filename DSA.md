@@ -5,7 +5,7 @@ N = jobs stored, P = pending jobs, R = running jobs, T = tenants.
 
 ## 6.1 Picking the next job: compound index
 
-**Status: built and tested** (`tests/test_claiming.py`).
+**Status: built and tested** (`tests/test_claiming.py`, `tests/test_claim_retry.py`).
 
 Choice: a MongoDB compound index, not an in-memory heap. Three workers with three heaps would
 each need to learn about every claim, retry and cancel made by the others; the index is the one
@@ -42,34 +42,57 @@ Both indexes are partial, so their size follows waiting and running jobs, not hi
 
 ### Costs
 
-| Operation | Cost | Depends on |
-|-----------|------|------------|
-| Add a job | O(log N) | One insert; B-tree inserts into `_id`, two list indexes and `claim_next` |
-| Claim next | O(T + k log P) | Reads all T tenant documents once, then probes k tenants (k = 1 when the lowest-`vtime` tenant has a ready job, k <= T worst case). Each probe is at most 10 seeks in `claim_next`. Then 1 job write and 1 to T tenant writes |
-| Reclaim an expired lease | O(log R) each | `recover_expired` holds only running jobs, so R is at most the number of jobs running at once |
+N = jobs stored, P = pending jobs, R = running jobs, T = tenants, D = distinct priority values
+among one tenant's pending jobs (at most 10, because the API only accepts 0 to 9).
 
-Waiting jobs affect cost only through log P. Tenant count affects the claim linearly (see 6.3).
+| Operation | Cost | Why |
+|-----------|------|-----|
+| Add a job | O(log N) | One insert; B-tree inserts into `_id`, the three list indexes, `claim_next`, and the two dependency indexes |
+| Claim next: reading | O(T + k * D * log P) | One read of all T tenant documents, then k tenant probes. A probe is up to D + 1 index seeks, not one (see below). k = 1 when the lowest-`vtime` tenant has a ready job, k <= T otherwise |
+| Claim next: writing | O(log N) | The job's status change removes its key from `claim_next`, adds one to `recover_expired`, and moves its key in `list_by_status`; then 1 to T tenant writes |
+| Reclaim an expired lease | O(log R) each | `recover_expired` holds only running jobs; live leases are outside the bound and are not examined |
+
+#### The index does not make a probe one seek
+
+`claim_next` is ordered by priority first and `available_at` second, and the claim filters on
+`available_at`. Inside one priority value the ready jobs come first, so the answer is the first
+key. But if the highest priority holds only future jobs, the scan has to leave that priority and
+seek to the start of the next one, and so on down. Each priority value that holds only delayed
+jobs costs one extra seek, however many delayed jobs it contains.
+
+So a probe costs O(D * log P), and D is small only because priority is validated to 0 to 9.
+The bound comes from that validation, not from the index: with an unbounded priority field the
+same index would degrade to one seek per distinct value. The number of delayed jobs never
+matters; the number of distinct priorities above the first ready job does.
+
+Documents examined stay at 0 or 1 per probe in every case, because tenant, status and
+`available_at` are all in the index key and nothing is filtered after the fetch.
 
 Space: `claim_next` O(P) entries, `recover_expired` O(R) entries.
 
 ### explain() proof
 
 Produced by `make explain` (`scripts/explain_proof.py`). The script builds a throwaway database
-with the application's own `ensure_indexes`, inserts 207,000 jobs, and explains the application's
-own filters (`ready_jobs`, `EXPIRED_LEASE`) with `executionStats`. It prints a summary of each
-winning plan; the numbers below are that output, with the index bounds shortened to one line
-each.
+with the application's own `ensure_indexes`, inserts 252,001 jobs directly, and explains the
+application's own filters (`ready_jobs`, `EXPIRED_LEASE`) with `executionStats`. The table is the
+script's output; only the layout is changed.
 
-Data: 139,884 succeeded, 65,092 pending, 2,000 blocked, 24 running. MongoDB 7.0.43.
+Data: 139,884 succeeded, 105,093 pending (about 40% of them scheduled in the future, across all
+ten priorities), 5,024 running (5,000 with a live lease, 24 expired), 2,000 blocked.
+MongoDB 7.0.43.
 
-| Query | Stages (top to bottom) | Index | Keys examined | Docs examined | Returned |
-|-------|------------------------|-------|---------------|---------------|----------|
-| Claim, as the application runs it (hinted) | `UPDATE <- LIMIT <- FETCH <- IXSCAN` | `claim_next` | 1 | 1 | 1 |
-| Claim, without the hint | `UPDATE <- LIMIT <- FETCH <- IXSCAN` | `claim_next` | 1 | 1 | 1 |
-| Claim for a tenant whose priorities 5-9 are all delayed | `UPDATE <- LIMIT <- FETCH <- IXSCAN` | `claim_next` | 6 | 1 | 1 |
-| Recover an expired lease | `UPDATE <- FETCH <- IXSCAN` | `recover_expired` | 1 | 1 | 1 |
-| Blocked children of one parent (10 exist) | `FETCH <- IXSCAN` | `children_waiting` | 10 | 10 | 10 |
-| All children of one parent (10 exist) | `FETCH <- IXSCAN` | `children_by_parent` | 10 | 10 | 10 |
+| Scenario | Index | Keys examined | Docs examined | Returned | Stages |
+|----------|-------|---------------|---------------|----------|--------|
+| Claim, as the application runs it | `claim_next` | 1 | 1 | 1 | `UPDATE <- LIMIT <- FETCH <- IXSCAN` |
+| Same claim without the hint | `claim_next` | 1 | 1 | 1 | same |
+| Tenant whose priorities 5-9 are all delayed | `claim_next` | 6 | 1 | 1 | same |
+| One ready job at priority 0 behind 20,000 delayed jobs at priorities 1-9 | `claim_next` | 10 | 1 | 1 | same |
+| Tenant with 20,000 pending jobs, all delayed | `claim_next` | 11 | 0 | 0 | same |
+| Tenant with no pending jobs | `claim_next` | 0 | 0 | 0 | same |
+| Recover an expired lease among 5,000 live leases | `recover_expired` | 1 | 1 | 1 | `UPDATE <- FETCH <- IXSCAN` |
+| Blocked children of one parent (10 exist) | `children_waiting` | 10 | 10 | 10 | `FETCH <- IXSCAN` |
+| All children of one parent (10 exist) | `children_by_parent` | 10 | 10 | 10 | `FETCH <- IXSCAN` |
+| Contrast: the same claim forced onto `list_by_status` | `list_by_status` | 35,931 | 35,931 | 1 | `UPDATE <- SORT <- FETCH <- IXSCAN` |
 
 Claim bounds, identical with and without the hint:
 
@@ -77,25 +100,36 @@ Claim bounds, identical with and without the hint:
 tenant_id:    ["acme", "acme"]
 status:       ["pending", "pending"]
 priority:     [MaxKey, MinKey]
-available_at: [new Date(-9223372036854775808), new Date(1796532572620)]
+available_at: [new Date(-9223372036854775808), new Date(...now...)]
 ```
 
-What this supports:
+Recovery bounds: `status: ["running", "running"]`, `available_at: [MinKey, now]`. The `$expr`
+comparison against `$$NOW` became an index bound, which is why the 5,000 live leases cost
+nothing.
 
-- No plan contains `COLLSCAN` or `SORT`. The claim reads its answer from the first matching
-  index key out of 207,000 documents.
-- The planner picks `claim_next` on its own; the hint in the code only pins that choice.
-- Delayed jobs cost seeks, not scans: with five priority levels holding only future jobs
-  (about 2,500 of them), the claim examined 6 keys, one per skipped priority plus the answer.
-  The bound is 11 keys for 10 priority values.
-- Child lookups examine exactly as many keys as there are children.
+What the measurements show:
 
-What it does not show: timings are 0 to 2 ms on a warm, idle, single-node database and are not
-a benchmark. The script fills the collection directly instead of going through the API.
+- The worst claim probe measured is 11 keys: ten priority values with nothing ready, plus one.
+  That matches D + 1 with D = 10, and it did not grow with the 20,000 delayed jobs.
+- Documents examined never exceed documents returned for the claim and recovery.
+- The planner chooses `claim_next` without the hint; the hint only pins it.
+- The contrast row is what the claim would cost if the index did not match the sort: a
+  blocking `SORT` over every pending job of the tenant, 35,931 documents read to return 1.
+  An index on the right fields in the wrong order is not enough.
+
+What they do not show:
+
+- Timings (0 ms for the indexed plans, 56 ms for the contrast) are from a warm, idle,
+  single-node database and are not a benchmark.
+- A full claim is a transaction over up to T tenants; only single probes are explained here.
+  A claim that skips k idle or all-delayed tenants pays up to 11 keys for each.
+- Index maintenance on the write side is not visible in a read plan.
+- Concurrent write conflicts and retries are not measured.
 
 ## 6.2 Topological sort and cycle detection
 
-**Status: built and tested** (`tests/test_dag.py`, `tests/test_cancel_replay.py`).
+**Status: built and tested** (`tests/test_dag.py`, `tests/test_dag_races.py`,
+`tests/test_cancel_replay.py`).
 
 ### Cycle detection (`app/dag.py`, `topological_order`)
 
