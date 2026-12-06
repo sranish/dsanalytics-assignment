@@ -181,6 +181,42 @@ Not built: rate limits, key rotation, metrics, archival of finished jobs.
   job when it returns. A permanent rejection of one schedule's job switches only that schedule
   off.
 
+## Demo run
+
+Output of `make up` followed by `python3 scripts/demo.py`, one screenshot per scenario.
+
+Stack up, all containers healthy:
+
+![make up](docs/demo/00-make-up.png)
+
+1. Normal run: a job is submitted and succeeds on the first attempt.
+
+   ![normal](docs/demo/01-normal.png)
+
+2. Killed worker: the worker holding the job gets SIGKILL, the lease expires and another worker
+   finishes it on attempt 2.
+
+   ![kill](docs/demo/02-kill.png)
+
+3. Zombie worker: a frozen worker wakes up with token 1 after token 2 was issued, and its
+   result is discarded.
+
+   ![zombie](docs/demo/03-zombie.png)
+
+4. Dead letter and replay: a job that always fails goes dead after `max_attempts`, the first
+   replay returns 200 and the second 409.
+
+   ![dlq](docs/demo/04-dlq.png)
+
+5. Workflow: a dependency loop is rejected with 422, and a permanently failed parent cancels
+   its descendants while the independent step still succeeds.
+
+   ![workflow](docs/demo/05-workflow.png)
+
+6. Fairness: with weights 1, 1, 3 the tenants finish in roughly a 20 / 20 / 60 split.
+
+   ![fairness](docs/demo/06-fairness.png)
+
 ## Documents
 
 `ARCHITECTURE.md`, `DSA.md` (with real `explain()` output), `DECISIONS.md`, `THREATS.md`.
